@@ -7,6 +7,37 @@ import 'package:magic/magic.dart' show MagicFile;
 import '../storage/magic_file_xfile.dart';
 import '../storage/mime_types.dart';
 
+/// What [Pick.camera] asks a capture registered with [Pick.useCamera] for: the
+/// arguments of the call. [Pick.camera] returns the captured file as it is, so
+/// the capture applies the size and quality limits itself.
+class PickCameraRequest {
+  /// The camera the caller prefers; a capture screen opens on it.
+  final CameraDevice preferredCamera;
+
+  /// Largest width of the photo in pixels, `null` for no limit.
+  final double? maxWidth;
+
+  /// Largest height of the photo in pixels, `null` for no limit.
+  final double? maxHeight;
+
+  /// JPEG quality from 0 to 100, `null` for the original quality.
+  final int? imageQuality;
+
+  const PickCameraRequest({
+    required this.preferredCamera,
+    this.maxWidth,
+    this.maxHeight,
+    this.imageQuality,
+  });
+}
+
+/// A photo capture that replaces `image_picker` behind [Pick.camera].
+///
+/// Answers the photo, or `null` when the user closed the camera without one.
+/// A throw is a camera failure (a refused permission, no camera), which
+/// [Pick.camera] hands to its `onError` and gallery fallback.
+typedef PickCameraCapture = Future<XFile?> Function(PickCameraRequest request);
+
 /// The Pick Facade.
 ///
 /// A Laravel-style facade for file and image picking that integrates
@@ -44,6 +75,42 @@ import '../storage/mime_types.dart';
 class Pick {
   /// The image picker instance.
   static final ImagePicker _imagePicker = ImagePicker();
+
+  /// The capture [camera] uses in place of `image_picker`, set by [useCamera].
+  static PickCameraCapture? _cameraCapture;
+
+  // ---------------------------------------------------------------------------
+  // Camera override
+  // ---------------------------------------------------------------------------
+
+  /// Lets the app capture the photos of [camera] with its own camera screen.
+  ///
+  /// On iOS `image_picker` opens `UIImagePickerController`, whose interface
+  /// Apple supports in portrait only: a photo taken with the iPhone held
+  /// sideways is still a landscape image, but the camera screen does not
+  /// rotate with a landscape app. An app that needs a landscape camera screen
+  /// registers a capture built on a camera package (`camera`, for example)
+  /// and keeps calling [camera]: the
+  /// cancel, `onError` and `fallbackToGallery` behaviour stays the same.
+  /// [recordVideo] still records through `image_picker`.
+  ///
+  /// Pass `null` to go back to `image_picker`. Register it once, from a service
+  /// provider's `boot()`.
+  ///
+  /// ```dart
+  /// Pick.useCamera((PickCameraRequest request) {
+  ///   // LandscapeCameraPage is the app's own screen; it pops with the photo,
+  ///   // or with nothing when the user closes it.
+  ///   return MagicRouter.instance.navigatorKey.currentState!.push<XFile>(
+  ///     PageRouteBuilder<XFile>(
+  ///       pageBuilder: (context, _, _) => LandscapeCameraPage(request: request),
+  ///     ),
+  ///   );
+  /// });
+  /// ```
+  static void useCamera(PickCameraCapture? capture) {
+    _cameraCapture = capture;
+  }
 
   // ---------------------------------------------------------------------------
   // Image Picking
@@ -141,13 +208,23 @@ class Pick {
     void Function(Object error)? onError,
   }) async {
     try {
-      final xFile = await _imagePicker.pickImage(
-        source: ImageSource.camera,
-        preferredCameraDevice: preferredCamera,
-        maxWidth: maxWidth,
-        maxHeight: maxHeight,
-        imageQuality: imageQuality,
-      );
+      final PickCameraCapture? capture = _cameraCapture;
+      final xFile = capture != null
+          ? await capture(
+              PickCameraRequest(
+                preferredCamera: preferredCamera,
+                maxWidth: maxWidth,
+                maxHeight: maxHeight,
+                imageQuality: imageQuality,
+              ),
+            )
+          : await _imagePicker.pickImage(
+              source: ImageSource.camera,
+              preferredCameraDevice: preferredCamera,
+              maxWidth: maxWidth,
+              maxHeight: maxHeight,
+              imageQuality: imageQuality,
+            );
 
       // User cancelled camera - check if we should fallback
       if (xFile == null && fallbackToGallery) {

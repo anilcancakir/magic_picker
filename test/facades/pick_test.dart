@@ -566,6 +566,104 @@ void main() {
     );
   });
 
+  group('Pick.useCamera', () {
+    late ImagePickerPlatform original;
+    late _FakeImagePicker picker;
+    late List<Object> reported;
+
+    final XFile hostPhoto = XFile.fromData(Uint8List(7), name: 'host.jpg');
+
+    setUp(() {
+      original = ImagePickerPlatform.instance;
+      picker = _FakeImagePicker(XFile.fromData(Uint8List(1), name: 'a.png'));
+      ImagePickerPlatform.instance = picker;
+      reported = <Object>[];
+    });
+    tearDown(() {
+      Pick.useCamera(null);
+      ImagePickerPlatform.instance = original;
+    });
+
+    test(
+      'a host capture answers Pick.camera instead of image_picker',
+      () async {
+        Pick.useCamera((PickCameraRequest request) async => hostPhoto);
+
+        final MagicFile? file = await Pick.camera();
+
+        expect(file?.size, 7);
+        expect(picker.sources, isEmpty);
+      },
+    );
+
+    test('the request carries every argument of Pick.camera', () async {
+      PickCameraRequest? seen;
+      Pick.useCamera((PickCameraRequest request) async {
+        seen = request;
+
+        return hostPhoto;
+      });
+
+      await Pick.camera(
+        preferredCamera: CameraDevice.front,
+        maxWidth: 800,
+        maxHeight: 600,
+        imageQuality: 70,
+      );
+
+      expect(seen?.preferredCamera, CameraDevice.front);
+      expect(seen?.maxWidth, 800);
+      expect(seen?.maxHeight, 600);
+      expect(seen?.imageQuality, 70);
+    });
+
+    test(
+      'a null answer is a cancel, and opens the gallery when asked',
+      () async {
+        Pick.useCamera((PickCameraRequest request) async => null);
+
+        expect(await Pick.camera(), isNull);
+        expect(picker.sources, isEmpty);
+
+        final MagicFile? file = await Pick.camera(fallbackToGallery: true);
+
+        expect(file?.size, 1);
+        expect(picker.sources, [ImageSource.gallery]);
+      },
+    );
+
+    test('a host failure takes the onError and fallback path', () async {
+      final StateError denied = StateError('host camera denied');
+      Pick.useCamera((PickCameraRequest request) async => throw denied);
+
+      await expectLater(Pick.camera(), throwsA(same(denied)));
+
+      final MagicFile? file = await Pick.camera(
+        fallbackToGallery: true,
+        onError: reported.add,
+      );
+
+      expect(reported, [same(denied)]);
+      expect(file?.size, 1);
+      expect(picker.sources, [ImageSource.gallery]);
+    });
+
+    test('null puts image_picker back', () async {
+      Pick.useCamera((PickCameraRequest request) async => hostPhoto);
+      Pick.useCamera(null);
+
+      expect((await Pick.camera())?.size, 1);
+      expect(picker.sources, [ImageSource.camera]);
+    });
+
+    test('a recorded video still goes through image_picker', () async {
+      Pick.useCamera((PickCameraRequest request) async => hostPhoto);
+
+      expect((await Pick.recordVideo())?.size, 1);
+      expect(picker.sources, [ImageSource.camera]);
+    });
+  });
+
   group('Pick.recordVideo failure handling', () {
     late ImagePickerPlatform original;
     late List<Object> reported;

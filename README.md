@@ -65,6 +65,7 @@ Future<void> main() async {
 | `Pick.image`, `Pick.media`, `Pick.video` | `Future<MagicFile?>` | One image, one image or video, one video from the gallery. |
 | `Pick.images` | `Future<List<MagicFile>>` | Several images; empty on cancel. |
 | `Pick.camera`, `Pick.recordVideo` | `Future<MagicFile?>` | A photo or a recording; `fallbackToGallery` and `onError` handle a refused permission. |
+| `Pick.useCamera(capture)` | `void` | Captures `Pick.camera` photos with the app's own camera screen, for example a landscape camera screen on iPhone, where the system picker's interface is portrait only. |
 | `Pick.file`, `Pick.files` | `Future<MagicFile?>`, `Future<List<MagicFile>>` | One or several files, optionally filtered by `extensions`. |
 | `Pick.directory` | `Future<Uri?>` | A directory: a `content://` tree uri on Android, a `file` uri elsewhere; not on the web. |
 | `Pick.saveFile` | `Future<Uri?>` | Writes bytes through the save dialog; the `Uri` is a `file` uri on desktop and iOS, and on Android only the path part of the document uri, with no scheme; on the web it answers `null` after a browser download. |
