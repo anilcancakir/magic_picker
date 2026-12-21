@@ -114,7 +114,7 @@ void registerCamera(Widget Function(PickCameraRequest request) cameraPage) {
 }
 ```
 
-The capture receives a `PickCameraRequest` with the arguments of the call (`preferredCamera`, `maxWidth`, `maxHeight`, `imageQuality`) and answers an `XFile`, or `null` for a cancel. A throw is a camera failure: `Pick.camera` hands it to `onError` and `fallbackToGallery` exactly as above. `Pick.useCamera(null)` goes back to `image_picker`, and `Pick.recordVideo` always records through `image_picker`. The camera package, its permission entries and its orientation setup are the app's.
+The capture receives a `PickCameraRequest` with the arguments of the call (`preferredCamera`, `maxWidth`, `maxHeight`, `imageQuality`) and answers an `XFile`, or `null` for a cancel. `Pick` returns that file as it is, so the capture applies the size and quality limits itself. A throw is a camera failure: `Pick.camera` hands it to `onError` and `fallbackToGallery` exactly as above. `Pick.useCamera(null)` goes back to `image_picker`, and `Pick.recordVideo` always records through `image_picker`. The camera package, its permission entries and its orientation setup are the app's.
 
 <a name="video"></a>
 ## Video

@@ -8,7 +8,8 @@ import '../storage/magic_file_xfile.dart';
 import '../storage/mime_types.dart';
 
 /// What [Pick.camera] asks a capture registered with [Pick.useCamera] for: the
-/// arguments of the call, so the host's camera can honour them.
+/// arguments of the call. [Pick.camera] returns the captured file as it is, so
+/// the capture applies the size and quality limits itself.
 class PickCameraRequest {
   /// The camera the caller prefers; a capture screen opens on it.
   final CameraDevice preferredCamera;
