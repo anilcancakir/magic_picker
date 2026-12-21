@@ -55,7 +55,10 @@ final class FakePlatformFile extends PlatformFile {
 class FakeFilePickerPlatform extends FilePickerPlatform {
   PlatformFile? singleFile;
   List<PlatformFile> multipleFiles = const [];
-  String? directoryPath;
+  Uri? directoryUri;
+
+  /// What the last `pickDirectory` call received for Android.
+  AndroidOptions? lastDirectoryAndroidOptions;
   Uri? savedUri;
 
   bool pickFileCalled = false;
@@ -110,7 +113,7 @@ class FakeFilePickerPlatform extends FilePickerPlatform {
   }
 
   @override
-  Future<String?> getDirectoryPath({
+  Future<Uri?> pickDirectory({
     String? dialogTitle,
     String? initialDirectory,
     AndroidOptions androidOptions = const AndroidOptions(),
@@ -118,7 +121,9 @@ class FakeFilePickerPlatform extends FilePickerPlatform {
     LinuxOptions linuxOptions = const LinuxOptions(),
     WebOptions webOptions = const WebOptions(),
   }) async {
-    return directoryPath;
+    lastDirectoryAndroidOptions = androidOptions;
+
+    return directoryUri;
   }
 
   @override
@@ -280,16 +285,34 @@ void main() {
   });
 
   group('Pick.directory', () {
-    test('returns the selected directory path', () async {
-      platform.directoryPath = '/tmp/documents';
+    test('returns the selected directory as a file uri', () async {
+      platform.directoryUri = Uri.directory('/tmp/documents');
 
-      expect(await Pick.directory(), '/tmp/documents');
+      expect(await Pick.directory(), Uri.directory('/tmp/documents'));
+    });
+
+    test('returns the content tree uri the platform grants', () async {
+      final tree = Uri.parse(
+        'content://com.android.externalstorage.documents/tree/primary%3ADocs',
+      );
+      platform.directoryUri = tree;
+
+      expect(await Pick.directory(), tree);
     });
 
     test('returns null when the user cancels', () async {
-      platform.directoryPath = null;
+      platform.directoryUri = null;
 
       expect(await Pick.directory(), isNull);
+    });
+
+    test('forwards the Android options, so an app can ask for a lasting '
+        'grant', () async {
+      const options = _RecordedAndroidOptions();
+
+      await Pick.directory(androidOptions: options);
+
+      expect(platform.lastDirectoryAndroidOptions, same(options));
     });
   });
 
@@ -663,4 +686,10 @@ class _FakeImagePicker extends ImagePickerPlatform {
     CameraDevice preferredCameraDevice = CameraDevice.rear,
     Duration? maxDuration,
   }) async => _answer(source);
+}
+
+/// Stands in for `FilePickerAndroidOptions`, which lives in the Android
+/// implementation package; the facade forwards any [AndroidOptions] as is.
+class _RecordedAndroidOptions extends AndroidOptions {
+  const _RecordedAndroidOptions();
 }

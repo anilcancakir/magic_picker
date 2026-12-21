@@ -329,16 +329,30 @@ class Pick {
 
   /// Pick a directory.
   ///
+  /// Returns the [Uri] of the directory, or null if cancelled. On Android it
+  /// is the `content://` tree uri the Storage Access Framework grants access
+  /// through, which is not a path; on the other platforms it is a `file` uri,
+  /// so [Uri.toFilePath] gives the path. Check the scheme before reading one.
+  /// On Android a failed pick throws instead of returning null.
+  ///
+  /// By default the Android grant is transient and read only: the uri is
+  /// readable until the app stops. To write into the directory or reopen it
+  /// after a restart, pass `FilePickerAndroidOptions` from the
+  /// `android_file_picker` package as [androidOptions]; the other platforms
+  /// ignore it.
+  ///
   /// **Note:** Not supported on Web.
   ///
   /// ```dart
-  /// final path = await Pick.directory();
-  /// if (path != null) {
-  ///   print('Selected: $path');
+  /// final directory = await Pick.directory();
+  /// if (directory != null && directory.isScheme('file')) {
+  ///   print('Selected: ${directory.toFilePath()}');
   /// }
   /// ```
-  static Future<String?> directory() async {
-    return FilePicker.getDirectoryPath();
+  static Future<Uri?> directory({
+    AndroidOptions androidOptions = const AndroidOptions(),
+  }) {
+    return FilePicker.pickDirectory(androidOptions: androidOptions);
   }
 
   /// Open a save file dialog.
