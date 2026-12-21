@@ -85,10 +85,12 @@ class Pick {
 
   /// Lets the app capture the photos of [camera] with its own camera screen.
   ///
-  /// On iOS `image_picker` opens `UIImagePickerController`, which Apple
-  /// supports in portrait only, so an iPhone cannot take a landscape photo
-  /// through it. An app that needs one registers a capture built on a camera
-  /// package (`camera`, for example) and keeps calling [camera]: the
+  /// On iOS `image_picker` opens `UIImagePickerController`, whose interface
+  /// Apple supports in portrait only: a photo taken with the iPhone held
+  /// sideways is still a landscape image, but the camera screen does not
+  /// rotate with a landscape app. An app that needs a landscape camera screen
+  /// registers a capture built on a camera package (`camera`, for example)
+  /// and keeps calling [camera]: the
   /// cancel, `onError` and `fallbackToGallery` behaviour stays the same.
   /// [recordVideo] still records through `image_picker`.
   ///

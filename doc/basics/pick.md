@@ -96,7 +96,7 @@ With `fallbackToGallery: true` the gallery also opens when the user closes the c
 <a name="your-own-camera"></a>
 ## Your Own Camera
 
-On iOS `Pick.camera` opens `UIImagePickerController`, which Apple supports in portrait only, so an iPhone cannot take a landscape photo through it. An app that needs landscape capture, or any camera screen of its own, registers a capture with `Pick.useCamera` and keeps calling `Pick.camera`:
+On iOS `Pick.camera` opens `UIImagePickerController`, whose interface Apple supports in portrait only. A photo taken with the iPhone held sideways is still a landscape image, but the camera screen does not rotate with a landscape app. An app that needs a landscape camera screen, or any camera screen of its own, registers a capture with `Pick.useCamera` and keeps calling `Pick.camera`:
 
 ```dart
 import 'package:flutter/widgets.dart';
@@ -228,7 +228,7 @@ Each platform's permission setup (photo library and camera usage descriptions on
 |:--------|:----|
 | Treating `null` as a failure | `null` is a cancelled pick. Return early. |
 | Calling `Pick.camera` with no `onError` and no fallback | A refused permission rethrows. Pass one of the two. |
-| Expecting `Pick.camera` to capture in landscape on an iPhone | `UIImagePickerController` is portrait only, whatever the app's orientations. Register a landscape-capable capture with `Pick.useCamera`. |
+| Expecting the `Pick.camera` screen to turn landscape on an iPhone | The `UIImagePickerController` interface stays portrait, whatever the app's orientations (the photo itself follows how the phone is held). Register a capture with a landscape screen through `Pick.useCamera`. |
 | Reading `path` on the web | It is a `blob:` URL for an image pick and `null` for a `Pick.file` pick, and neither is a file path; use `readAsBytes` or `store`. |
 | Trusting `size` as a limit | It can be `null` or `0` when the file vanished after the pick. Check the stored size too. |
 | Calling `savedTo.toFilePath()` without checking the scheme | Only a `file` uri is a path you can open; the Android answer has no scheme, so it converts to a string that is not a real file path, and the web answers `null`. |
