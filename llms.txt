@@ -30,7 +30,7 @@ Future<void> main() async {
 - `Pick.useCamera(PickCameraCapture? capture)` replaces `image_picker` behind `Pick.camera` with the app's own capture (`Future<XFile?> Function(PickCameraRequest)`, `null` for a cancel, a throw for a failure), for example a landscape camera screen on iPhone, where the `UIImagePickerController` interface is portrait only (the photo still follows how the phone is held). `null` restores `image_picker`; `Pick.recordVideo` is not affected.
 - `PickerServiceProvider(app, {share})`: `boot()` sets `LocalAdapterContract.downloadHandler`, so `Storage.download` shares the file on mobile, macOS and Windows, and opens the save dialog on Linux. `share` replaces the share sheet (for tests). Not auto-registered.
 - `XFile.toMagicFile()` (`Future<MagicFile>`, every platform) and `MagicFile.toXFile()`: `XFile` on IO, `Future<XFile>` on the web. It throws `UnsupportedError` with no path (IO) or no bytes (web).
-- The barrel re-exports `XFile` and `CameraDevice` from `image_picker`. `MagicFile` comes from `package:magic/magic.dart`.
+- The barrel re-exports `XFile` and `CameraDevice` from `image_picker` and `AndroidOptions` from `file_picker`. `MagicFile` comes from `package:magic/magic.dart`.
 
 ## Platforms
 

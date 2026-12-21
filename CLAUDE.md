@@ -2,7 +2,7 @@
 
 # Magic Picker Plugin
 
-File and image picking for the Magic Framework: the `Pick` facade (gallery, camera, files, directory, save dialog, all answering `MagicFile`), `PickerServiceProvider` (sets `LocalAdapterContract.downloadHandler` so `Storage.download` shares on mobile, macOS and Windows and opens the save dialog on Linux) and the `toMagicFile` / `toXFile` extensions.
+File and image picking for the Magic Framework: the `Pick` facade (gallery, camera and files answer `MagicFile`; the directory and save dialogs answer a `Uri`), `PickerServiceProvider` (sets `LocalAdapterContract.downloadHandler` so `Storage.download` shares on mobile, macOS and Windows and opens the save dialog on Linux) and the `toMagicFile` / `toXFile` extensions.
 
 **Version:** 1.0.1 · **Dart:** >=3.13.0 · **Flutter:** >=3.47.0 · **Requires:** `magic` ^1.0.0
 
@@ -20,7 +20,7 @@ File and image picking for the Magic Framework: the `Pick` facade (gallery, came
 
 ```
 lib/
-├── magic_picker.dart            # Barrel export, the only public runtime API; re-exports XFile and CameraDevice
+├── magic_picker.dart            # Barrel export, the only public runtime API; re-exports XFile, CameraDevice and AndroidOptions
 ├── cli.dart                     # Flutter-free barrel: the dowel provider only
 └── src/
     ├── facades/pick.dart        # Pick: image_picker and file_picker behind MagicFile
@@ -52,7 +52,7 @@ Every feature, fix, or refactor goes through red-green-refactor: write a failing
 ## Testing
 
 - Every `setUp()` calls `MagicApp.reset()` and `Magic.flush()`; mock by contract inheritance, never mockito
-- `LocalAdapterContract.downloadHandler` is a static that `Magic.flush()` does not reset: set it to `null` in `tearDown` after any test that boots `PickerServiceProvider`
+- `LocalAdapterContract.downloadHandler` is a static that `Magic.flush()` does not reset: set it to `null` in `tearDown` after any test that boots `PickerServiceProvider`; call `Pick.useCamera(null)` there after a test that registers a capture
 - Fake the pickers through `FilePickerPlatform.instance` and `ImagePickerPlatform.instance` and restore the original in `tearDown`; share through the provider's `share` callback, never a platform channel
 - `toXFile` is platform-split: the VM tests cover the IO form, the web form needs `flutter test --platform chrome`
 - Tests mirror `lib/src/` in `test/`; `test/cli/` asserts the CLI tree imports no UI toolkit and not the runtime barrel
