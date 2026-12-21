@@ -6,6 +6,7 @@ Open the system gallery, camera, file dialog and save dialog through the `Pick` 
 - [Quick Reference](#quick-reference)
 - [Images](#images)
 - [Camera](#camera)
+- [Your Own Camera](#your-own-camera)
 - [Video](#video)
 - [Files](#files)
 - [Saving a File](#saving-a-file)
@@ -39,6 +40,7 @@ Future<void> main() async {
 | `Pick.image({maxWidth, maxHeight, imageQuality})` | `Future<MagicFile?>` | One image from the gallery. `imageQuality` is 0 to 100. |
 | `Pick.images({maxWidth, maxHeight, imageQuality})` | `Future<List<MagicFile>>` | Several images from the gallery. |
 | `Pick.camera({preferredCamera, maxWidth, maxHeight, imageQuality, fallbackToGallery, onError})` | `Future<MagicFile?>` | A photo from the camera. |
+| `Pick.useCamera(capture)` | `void` | Replaces `image_picker` behind `Pick.camera` with the app's own capture; `null` restores it. |
 | `Pick.media({maxWidth, maxHeight, imageQuality})` | `Future<MagicFile?>` | One image or one video from the gallery. |
 | `Pick.video({maxDuration})` | `Future<MagicFile?>` | One video from the gallery. |
 | `Pick.recordVideo({preferredCamera, maxDuration, fallbackToGallery, onError})` | `Future<MagicFile?>` | A video recorded with the camera. |
@@ -90,6 +92,29 @@ Future<void> main() async {
 | either | `true` | `onError` runs when set, then the gallery picker opens. |
 
 With `fallbackToGallery: true` the gallery also opens when the user closes the camera without a photo. `Pick.recordVideo` takes the same two arguments and falls back to `Pick.video`.
+
+<a name="your-own-camera"></a>
+## Your Own Camera
+
+On iOS `Pick.camera` opens `UIImagePickerController`, which Apple supports in portrait only, so an iPhone cannot take a landscape photo through it. An app that needs landscape capture, or any camera screen of its own, registers a capture with `Pick.useCamera` and keeps calling `Pick.camera`:
+
+```dart
+import 'package:flutter/widgets.dart';
+import 'package:magic/magic.dart';
+import 'package:magic_picker/magic_picker.dart';
+
+void registerCamera(Widget Function(PickCameraRequest request) cameraPage) {
+  Pick.useCamera((PickCameraRequest request) {
+    // The app's own page, built on a camera package; it pops with the photo,
+    // or with nothing when the user closes it.
+    return MagicRouter.instance.navigatorKey.currentState!.push<XFile>(
+      PageRouteBuilder<XFile>(pageBuilder: (context, _, _) => cameraPage(request)),
+    );
+  });
+}
+```
+
+The capture receives a `PickCameraRequest` with the arguments of the call (`preferredCamera`, `maxWidth`, `maxHeight`, `imageQuality`) and answers an `XFile`, or `null` for a cancel. A throw is a camera failure: `Pick.camera` hands it to `onError` and `fallbackToGallery` exactly as above. `Pick.useCamera(null)` goes back to `image_picker`, and `Pick.recordVideo` always records through `image_picker`. The camera package, its permission entries and its orientation setup are the app's.
 
 <a name="video"></a>
 ## Video
@@ -203,6 +228,7 @@ Each platform's permission setup (photo library and camera usage descriptions on
 |:--------|:----|
 | Treating `null` as a failure | `null` is a cancelled pick. Return early. |
 | Calling `Pick.camera` with no `onError` and no fallback | A refused permission rethrows. Pass one of the two. |
+| Expecting `Pick.camera` to capture in landscape on an iPhone | `UIImagePickerController` is portrait only, whatever the app's orientations. Register a landscape-capable capture with `Pick.useCamera`. |
 | Reading `path` on the web | It is a `blob:` URL for an image pick and `null` for a `Pick.file` pick, and neither is a file path; use `readAsBytes` or `store`. |
 | Trusting `size` as a limit | It can be `null` or `0` when the file vanished after the pick. Check the stored size too. |
 | Calling `savedTo.toFilePath()` without checking the scheme | Only a `file` uri is a path you can open; the Android answer has no scheme, so it converts to a string that is not a real file path, and the web answers `null`. |
