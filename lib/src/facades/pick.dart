@@ -335,6 +335,12 @@ class Pick {
   /// so [Uri.toFilePath] gives the path. Check the scheme before reading one.
   /// On Android a failed pick throws instead of returning null.
   ///
+  /// By default the Android grant is transient and read only: the uri is
+  /// readable until the app stops. To write into the directory or reopen it
+  /// after a restart, pass `FilePickerAndroidOptions` from the
+  /// `android_file_picker` package as [androidOptions]; the other platforms
+  /// ignore it.
+  ///
   /// **Note:** Not supported on Web.
   ///
   /// ```dart
@@ -343,8 +349,10 @@ class Pick {
   ///   print('Selected: ${directory.toFilePath()}');
   /// }
   /// ```
-  static Future<Uri?> directory() {
-    return FilePicker.pickDirectory();
+  static Future<Uri?> directory({
+    AndroidOptions androidOptions = const AndroidOptions(),
+  }) {
+    return FilePicker.pickDirectory(androidOptions: androidOptions);
   }
 
   /// Open a save file dialog.

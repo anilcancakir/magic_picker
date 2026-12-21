@@ -56,6 +56,9 @@ class FakeFilePickerPlatform extends FilePickerPlatform {
   PlatformFile? singleFile;
   List<PlatformFile> multipleFiles = const [];
   Uri? directoryUri;
+
+  /// What the last `pickDirectory` call received for Android.
+  AndroidOptions? lastDirectoryAndroidOptions;
   Uri? savedUri;
 
   bool pickFileCalled = false;
@@ -118,6 +121,8 @@ class FakeFilePickerPlatform extends FilePickerPlatform {
     LinuxOptions linuxOptions = const LinuxOptions(),
     WebOptions webOptions = const WebOptions(),
   }) async {
+    lastDirectoryAndroidOptions = androidOptions;
+
     return directoryUri;
   }
 
@@ -299,6 +304,15 @@ void main() {
       platform.directoryUri = null;
 
       expect(await Pick.directory(), isNull);
+    });
+
+    test('forwards the Android options, so an app can ask for a lasting '
+        'grant', () async {
+      const options = _RecordedAndroidOptions();
+
+      await Pick.directory(androidOptions: options);
+
+      expect(platform.lastDirectoryAndroidOptions, same(options));
     });
   });
 
@@ -672,4 +686,10 @@ class _FakeImagePicker extends ImagePickerPlatform {
     CameraDevice preferredCameraDevice = CameraDevice.rear,
     Duration? maxDuration,
   }) async => _answer(source);
+}
+
+/// Stands in for `FilePickerAndroidOptions`, which lives in the Android
+/// implementation package; the facade forwards any [AndroidOptions] as is.
+class _RecordedAndroidOptions extends AndroidOptions {
+  const _RecordedAndroidOptions();
 }

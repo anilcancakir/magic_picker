@@ -44,7 +44,7 @@ Future<void> main() async {
 | `Pick.recordVideo({preferredCamera, maxDuration, fallbackToGallery, onError})` | `Future<MagicFile?>` | A video recorded with the camera. |
 | `Pick.file({extensions})` | `Future<MagicFile?>` | One file of any type, or of the listed extensions. |
 | `Pick.files({extensions})` | `Future<List<MagicFile>>` | Several files. |
-| `Pick.directory()` | `Future<Uri?>` | A directory: the `content://` tree uri on Android, a `file` uri elsewhere. Not supported on the web. |
+| `Pick.directory({androidOptions})` | `Future<Uri?>` | A directory: the `content://` tree uri on Android, a `file` uri elsewhere. Not supported on the web. |
 | `Pick.saveFile({fileName, bytes, mimeType, dialogTitle})` | `Future<Uri?>` | Writes `bytes` through the save dialog and answers where they went. |
 
 <a name="images"></a>
@@ -209,6 +209,7 @@ Each platform's permission setup (photo library and camera usage descriptions on
 | Passing `withData` to `Pick.file` or `Pick.files` | The parameter no longer exists. Read bytes with `readAsBytes`. |
 | Calling `Pick.directory` on the web | It is not supported there. |
 | Reading `Pick.directory()` as a path | On Android it answers the `content://` tree uri, which only the Storage Access Framework reads; call `toFilePath()` only on a `file` uri. A failed pick on Android throws rather than answering `null`. |
+| Writing into the picked directory on Android, or reopening it after a restart | The default grant is transient and read only. Add `android_file_picker` to your `pubspec.yaml` and pass `androidOptions: FilePickerAndroidOptions(safOptions: AndroidSAFOptions(grant: AndroidSAFGrant.lifetime, accessMode: AndroidSAFAccessMode.readWrite))`. |
 
 <a name="related-documentation"></a>
 ## Related Documentation
