@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### BREAKING
+
+- **`Pick.directory()` answers a `Future<Uri?>` instead of a path `String?`.** It called `FilePicker.getDirectoryPath()`, which `file_picker` 13.4.0 deprecated because on Android the path it answers is often not readable by the app. It now calls `FilePicker.pickDirectory()`: the `content://` tree uri the Storage Access Framework grants access through on Android, a `file` uri on the other platforms (read the path with `toFilePath()` after checking the scheme). On Android a failed pick now throws instead of answering `null`. The `file_picker` floor moves to `^13.4.0`, the first version with `pickDirectory()`. (`lib/src/facades/pick.dart`, `pubspec.yaml`, `README.md`, `doc/basics/pick.md`, `skills/magic-picker/SKILL.md`)
+
 ### Changed
 
 - **The README shows the plugin's own logo instead of the Magic logo.** `.github/logo.png`, a 512 pixel PNG of the mark the docs site serves, replaces `.github/magic-logo.svg`. (`README.md`, `.github/`)

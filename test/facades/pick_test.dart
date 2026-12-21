@@ -55,7 +55,7 @@ final class FakePlatformFile extends PlatformFile {
 class FakeFilePickerPlatform extends FilePickerPlatform {
   PlatformFile? singleFile;
   List<PlatformFile> multipleFiles = const [];
-  String? directoryPath;
+  Uri? directoryUri;
   Uri? savedUri;
 
   bool pickFileCalled = false;
@@ -110,7 +110,7 @@ class FakeFilePickerPlatform extends FilePickerPlatform {
   }
 
   @override
-  Future<String?> getDirectoryPath({
+  Future<Uri?> pickDirectory({
     String? dialogTitle,
     String? initialDirectory,
     AndroidOptions androidOptions = const AndroidOptions(),
@@ -118,7 +118,7 @@ class FakeFilePickerPlatform extends FilePickerPlatform {
     LinuxOptions linuxOptions = const LinuxOptions(),
     WebOptions webOptions = const WebOptions(),
   }) async {
-    return directoryPath;
+    return directoryUri;
   }
 
   @override
@@ -280,14 +280,23 @@ void main() {
   });
 
   group('Pick.directory', () {
-    test('returns the selected directory path', () async {
-      platform.directoryPath = '/tmp/documents';
+    test('returns the selected directory as a file uri', () async {
+      platform.directoryUri = Uri.directory('/tmp/documents');
 
-      expect(await Pick.directory(), '/tmp/documents');
+      expect(await Pick.directory(), Uri.directory('/tmp/documents'));
+    });
+
+    test('returns the content tree uri the platform grants', () async {
+      final tree = Uri.parse(
+        'content://com.android.externalstorage.documents/tree/primary%3ADocs',
+      );
+      platform.directoryUri = tree;
+
+      expect(await Pick.directory(), tree);
     });
 
     test('returns null when the user cancels', () async {
-      platform.directoryPath = null;
+      platform.directoryUri = null;
 
       expect(await Pick.directory(), isNull);
     });

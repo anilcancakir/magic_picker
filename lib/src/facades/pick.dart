@@ -329,16 +329,22 @@ class Pick {
 
   /// Pick a directory.
   ///
+  /// Returns the [Uri] of the directory, or null if cancelled. On Android it
+  /// is the `content://` tree uri the Storage Access Framework grants access
+  /// through, which is not a path; on the other platforms it is a `file` uri,
+  /// so [Uri.toFilePath] gives the path. Check the scheme before reading one.
+  /// On Android a failed pick throws instead of returning null.
+  ///
   /// **Note:** Not supported on Web.
   ///
   /// ```dart
-  /// final path = await Pick.directory();
-  /// if (path != null) {
-  ///   print('Selected: $path');
+  /// final directory = await Pick.directory();
+  /// if (directory != null && directory.isScheme('file')) {
+  ///   print('Selected: ${directory.toFilePath()}');
   /// }
   /// ```
-  static Future<String?> directory() async {
-    return FilePicker.getDirectoryPath();
+  static Future<Uri?> directory() {
+    return FilePicker.pickDirectory();
   }
 
   /// Open a save file dialog.
