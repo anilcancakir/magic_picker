@@ -399,30 +399,32 @@ class Pick {
       return <MagicFile>[];
     }
 
-    final List<MagicFile> files = <MagicFile>[];
-
+    final LostDataResponse response;
     try {
-      final LostDataResponse response = await _imagePicker.retrieveLostData();
+      response = await _imagePicker.retrieveLostData();
       final exception = response.exception;
       if (exception != null) throw exception;
-
-      for (final XFile xFile in response.files ?? [?response.file]) {
-        try {
-          files.add(await xFile.toMagicFile());
-        } catch (e) {
-          if (onError == null) {
-            rethrow;
-          }
-
-          onError(e);
-        }
-      }
     } catch (e) {
       if (onError == null) {
         rethrow;
       }
 
       onError(e);
+
+      return <MagicFile>[];
+    }
+
+    final List<MagicFile> files = <MagicFile>[];
+    for (final XFile xFile in response.files ?? [?response.file]) {
+      try {
+        files.add(await xFile.toMagicFile());
+      } catch (e) {
+        if (onError == null) {
+          rethrow;
+        }
+
+        onError(e);
+      }
     }
 
     return files;

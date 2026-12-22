@@ -858,6 +858,22 @@ void main() {
         expect(reported, [isA<FileSystemException>()]);
       });
 
+      test('lets an error thrown by onError out, once', () async {
+        final StateError own = StateError('the handler failed');
+        int calls = 0;
+
+        await expectLater(
+          Pick.lost(
+            onError: (_) {
+              calls++;
+              throw own;
+            },
+          ),
+          throwsA(same(own)),
+        );
+        expect(calls, 1);
+      });
+
       test('throws without onError', () async {
         await expectLater(Pick.lost(), throwsA(isA<FileSystemException>()));
       });
