@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -834,6 +835,32 @@ void main() {
 
       expect(await Pick.lost(onError: reported.add), isEmpty);
       expect(reported, [same(broken)]);
+    });
+
+    group('with one unreadable file among the recovered', () {
+      final XFile gone = XFile('/nowhere/gone.png');
+      final XFile kept = XFile.fromData(Uint8List(2), path: '/tmp/kept.png');
+
+      setUp(() {
+        install(
+          LostDataResponse(
+            file: kept,
+            files: [gone, kept],
+            type: RetrieveType.image,
+          ),
+        );
+      });
+
+      test('keeps the others and hands the failure to onError', () async {
+        final List<MagicFile> files = await Pick.lost(onError: reported.add);
+
+        expect(files.map((MagicFile f) => f.name), ['kept.png']);
+        expect(reported, [isA<FileSystemException>()]);
+      });
+
+      test('throws without onError', () async {
+        await expectLater(Pick.lost(), throwsA(isA<FileSystemException>()));
+      });
     });
 
     test('answers empty on iOS without calling the plugin', () async {

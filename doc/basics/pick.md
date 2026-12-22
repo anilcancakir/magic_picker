@@ -157,7 +157,9 @@ Future<void> recoverPick() async {
 
 Call it once when the app starts, before the next pick: the plugin hands the data out once, so a second call answers an empty list. The answer does not say what the file was picked for, so save that (the screen, the record being edited) before you open a picker.
 
-It returns images and videos from `image`, `images`, `media`, `video`, `camera` and `recordVideo`. Files from `file` and `files` are not recovered, and neither is the photo of a `Pick.useCamera` capture built on another package. On iOS, the web and desktop the answer is always empty and the plugin is not called. A lost pick that had failed, or a failed retrieval, goes to `onError`; without `onError` it is thrown.
+It returns images and videos from `image`, `images`, `media`, `video`, `camera` and `recordVideo`. Files from `file` and `files` are not recovered, and neither is the photo of a `Pick.useCamera` capture built on another package. On iOS, the web and desktop the answer is always empty and the plugin is not called.
+
+Pass `onError`: a lost pick that had failed, a failed retrieval and a recovered file that cannot be read go to it, and the readable files are still returned. Without it the first failure is thrown, and the other files are lost with it.
 
 <a name="files"></a>
 ## Files

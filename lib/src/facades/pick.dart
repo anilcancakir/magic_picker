@@ -380,7 +380,10 @@ class Pick {
   /// web and desktop it is always empty and the plugin is not called.
   ///
   /// **Failure:** A lost pick that had failed, or a failed retrieval, goes to
-  /// [onError] and answers an empty list. Without [onError] it is thrown.
+  /// [onError] and answers an empty list. A recovered file that cannot be read
+  /// goes there too, and the readable ones are still returned. Without
+  /// [onError] the first failure is thrown and, as the plugin hands the files
+  /// out once, the rest are lost with it.
   ///
   /// ```dart
   /// final recovered = await Pick.lost(
@@ -396,26 +399,33 @@ class Pick {
       return <MagicFile>[];
     }
 
+    final List<MagicFile> files = <MagicFile>[];
+
     try {
       final LostDataResponse response = await _imagePicker.retrieveLostData();
       final exception = response.exception;
       if (exception != null) throw exception;
 
-      final List<XFile> recovered = response.files ?? <XFile>[?response.file];
+      for (final XFile xFile in response.files ?? [?response.file]) {
+        try {
+          files.add(await xFile.toMagicFile());
+        } catch (e) {
+          if (onError == null) {
+            rethrow;
+          }
 
-      // Awaited so a failed conversion reaches the catch below.
-      return await Future.wait(
-        recovered.map((XFile xFile) => xFile.toMagicFile()),
-      );
+          onError(e);
+        }
+      }
     } catch (e) {
       if (onError == null) {
         rethrow;
       }
 
       onError(e);
-
-      return <MagicFile>[];
     }
+
+    return files;
   }
 
   // ---------------------------------------------------------------------------
