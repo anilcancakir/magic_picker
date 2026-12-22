@@ -1,7 +1,7 @@
 ---
 name: magic-picker
 description: "Pick files, images and videos in a Magic app with the Pick facade and route Storage.download through PickerServiceProvider."
-version: 1.0.1
+version: 2.0.0
 when_to_use: "Use when code imports package:magic_picker or touches Pick, PickerServiceProvider, toMagicFile or toXFile."
 ---
 
