@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-22
+
 ### BREAKING
 
 - **`Pick.directory()` answers a `Future<Uri?>` instead of a path `String?`.** It called `FilePicker.getDirectoryPath()`, which `file_picker` 13.4.0 deprecated because on Android the path it answers is often not readable by the app. It now calls `FilePicker.pickDirectory()`: the `content://` tree uri the Storage Access Framework grants access through on Android, a `file` uri on the other platforms (read the path with `toFilePath()` after checking the scheme). On Android a failed pick now throws instead of answering `null`. A new `androidOptions` argument forwards a `FilePickerAndroidOptions` (from `android_file_picker`), so an app can ask for a lifetime or read-write grant instead of the default transient, read-only one. The `file_picker` floor moves to `^13.4.0`, the first version with `pickDirectory()`. (`lib/src/facades/pick.dart`, `pubspec.yaml`, `README.md`, `llms.txt`, `doc/basics/pick.md`, `skills/magic-picker/SKILL.md`)
