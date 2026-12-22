@@ -370,10 +370,11 @@ class Pick {
   ///
   /// The `Future` of the original pick never completes in the restarted app;
   /// `image_picker` keeps the result and hands it out **once**. Call this once
-  /// at start, before the next pick, and after the first frame: Android saves a
-  /// camera photo only once its media scan is done. Nothing says what the file
-  /// was picked for, so the app has to remember that itself before it opens a
-  /// picker.
+  /// at start, after the first frame and before the next pick. Android saves a
+  /// camera photo or video only once its media scan is done, so an empty answer
+  /// can be too early; asking again before the next pick is safe. Nothing says
+  /// what the file was picked for, so the app has to remember that itself
+  /// before it opens a picker.
   ///
   /// Only picks made through `image_picker` are kept: not [file], [files] or
   /// the photo of a [useCamera] capture built on another package.
