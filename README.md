@@ -66,6 +66,7 @@ Future<void> main() async {
 | `Pick.images` | `Future<List<MagicFile>>` | Several images; empty on cancel. |
 | `Pick.camera`, `Pick.recordVideo` | `Future<MagicFile?>` | A photo or a recording; `fallbackToGallery` and `onError` handle a refused permission. |
 | `Pick.useCamera(capture)` | `void` | Captures `Pick.camera` photos with the app's own camera screen, for example a landscape camera screen on iPhone, where the system picker's interface is portrait only. |
+| `Pick.lost` | `Future<List<MagicFile>>` | The photos and videos of a pick Android lost by closing the app behind the camera; call once at start. Empty on other platforms. |
 | `Pick.file`, `Pick.files` | `Future<MagicFile?>`, `Future<List<MagicFile>>` | One or several files, optionally filtered by `extensions`. |
 | `Pick.directory` | `Future<Uri?>` | A directory: a `content://` tree uri on Android, a `file` uri elsewhere; not on the web. |
 | `Pick.saveFile` | `Future<Uri?>` | Writes bytes through the save dialog; the `Uri` is a `file` uri on desktop and iOS, and on Android only the path part of the document uri, with no scheme; on the web it answers `null` after a browser download. |

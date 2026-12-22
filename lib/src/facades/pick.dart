@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:image_picker/image_picker.dart';
 import 'package:magic/magic.dart' show MagicFile;
 
@@ -356,6 +358,63 @@ class Pick {
       }
 
       return null;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Lost Data
+  // ---------------------------------------------------------------------------
+
+  /// Recovers the photos and videos of a pick that Android lost by closing the
+  /// app behind the camera or the gallery.
+  ///
+  /// The `Future` of the original pick never completes in the restarted app;
+  /// `image_picker` keeps the result and hands it out **once**. Call this once
+  /// at start, before the next pick. Nothing says what the file was picked
+  /// for, so the app has to remember that itself before it opens a picker.
+  ///
+  /// Only picks made through `image_picker` are kept: not [file], [files] or
+  /// the photo of a [useCamera] capture built on another package.
+  ///
+  /// **Returns:** The recovered files, empty when nothing was lost. On iOS, the
+  /// web and desktop it is always empty and the plugin is not called.
+  ///
+  /// **Failure:** A lost pick that had failed, or a failed retrieval, goes to
+  /// [onError] and answers an empty list. Without [onError] it is thrown.
+  ///
+  /// ```dart
+  /// final recovered = await Pick.lost(
+  ///   onError: (e) => print('Lost pick failed: $e'),
+  /// );
+  /// ```
+  static Future<List<MagicFile>> lost({
+    void Function(Object error)? onError,
+  }) async {
+    // The other platforms have no implementation and throw, and the web reports
+    // the platform of the browser, so it needs its own check.
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return <MagicFile>[];
+    }
+
+    try {
+      final LostDataResponse response = await _imagePicker.retrieveLostData();
+      final exception = response.exception;
+      if (exception != null) throw exception;
+
+      final List<XFile> recovered = response.files ?? <XFile>[?response.file];
+
+      // Awaited so a failed conversion reaches the catch below.
+      return await Future.wait(
+        recovered.map((XFile xFile) => xFile.toMagicFile()),
+      );
+    } catch (e) {
+      if (onError == null) {
+        rethrow;
+      }
+
+      onError(e);
+
+      return <MagicFile>[];
     }
   }
 

@@ -1,6 +1,9 @@
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugDefaultTargetPlatformOverride;
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:magic/magic.dart' show Magic, MagicApp, MagicFile;
@@ -733,6 +736,134 @@ void main() {
       },
     );
   });
+
+  group('Pick.lost', () {
+    late ImagePickerPlatform original;
+    late List<Object> reported;
+
+    final PlatformException denied = PlatformException(code: 'denied');
+
+    setUp(() {
+      original = ImagePickerPlatform.instance;
+      reported = <Object>[];
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    });
+    tearDown(() {
+      debugDefaultTargetPlatformOverride = null;
+      ImagePickerPlatform.instance = original;
+    });
+
+    _LostDataImagePicker install(LostDataResponse response) {
+      final picker = _LostDataImagePicker(response);
+      ImagePickerPlatform.instance = picker;
+
+      return picker;
+    }
+
+    test('recovers one lost image from the single file', () async {
+      install(
+        LostDataResponse(
+          file: XFile.fromData(Uint8List(3), path: '/tmp/photo.jpg'),
+          type: RetrieveType.image,
+        ),
+      );
+
+      final List<MagicFile> files = await Pick.lost();
+
+      expect(files.map((MagicFile f) => f.name), ['photo.jpg']);
+      expect(files.single.mimeType, 'image/jpeg');
+      expect(files.single.size, 3);
+    });
+
+    test('recovers every file of a lost multi pick', () async {
+      final XFile first = XFile.fromData(Uint8List(1), path: '/tmp/a.png');
+      final XFile second = XFile.fromData(Uint8List(2), path: '/tmp/b.png');
+      install(
+        LostDataResponse(
+          file: second,
+          files: [first, second],
+          type: RetrieveType.image,
+        ),
+      );
+
+      final List<MagicFile> files = await Pick.lost();
+
+      expect(files.map((MagicFile f) => f.name), ['a.png', 'b.png']);
+    });
+
+    test('recovers a lost video', () async {
+      final XFile clip = XFile.fromData(Uint8List(4), path: '/tmp/clip.mp4');
+      install(
+        LostDataResponse(file: clip, files: [clip], type: RetrieveType.video),
+      );
+
+      final List<MagicFile> files = await Pick.lost();
+
+      expect(files.single.isVideo, isTrue);
+      expect(files.single.size, 4);
+    });
+
+    test('answers an empty list when nothing was lost', () async {
+      final picker = install(LostDataResponse.empty());
+
+      expect(await Pick.lost(), isEmpty);
+      expect(picker.calls, 1);
+    });
+
+    test('throws the response exception without onError', () async {
+      install(LostDataResponse(exception: denied, files: const []));
+
+      await expectLater(Pick.lost(), throwsA(same(denied)));
+    });
+
+    test('hands the response exception to onError', () async {
+      install(LostDataResponse(exception: denied, files: const []));
+
+      final List<MagicFile> files = await Pick.lost(onError: reported.add);
+
+      expect(files, isEmpty);
+      expect(reported, [same(denied)]);
+    });
+
+    test('hands a failed retrieval to onError', () async {
+      final StateError broken = StateError('channel broken');
+      ImagePickerPlatform.instance = _LostDataImagePicker(
+        LostDataResponse.empty(),
+        error: broken,
+      );
+
+      expect(await Pick.lost(onError: reported.add), isEmpty);
+      expect(reported, [same(broken)]);
+    });
+
+    test('answers empty on iOS without calling the plugin', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      final picker = install(LostDataResponse(exception: denied));
+
+      expect(await Pick.lost(), isEmpty);
+      expect(picker.calls, 0);
+    });
+  });
+}
+
+/// Answers the lost data retrieval with [response], or throws [error], and
+/// counts the calls.
+class _LostDataImagePicker extends ImagePickerPlatform {
+  _LostDataImagePicker(this.response, {this.error});
+
+  final LostDataResponse response;
+  final Object? error;
+  int calls = 0;
+
+  @override
+  Future<LostDataResponse> getLostData() async {
+    calls++;
+
+    final Object? failure = error;
+    if (failure != null) throw failure;
+
+    return response;
+  }
 }
 
 /// Answers every image and video pick with [file], and records the
