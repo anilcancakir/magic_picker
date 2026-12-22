@@ -8,10 +8,26 @@ All notable changes to this project will be documented in this file.
 
 - **`Pick.directory()` answers a `Future<Uri?>` instead of a path `String?`.** It called `FilePicker.getDirectoryPath()`, which `file_picker` 13.4.0 deprecated because on Android the path it answers is often not readable by the app. It now calls `FilePicker.pickDirectory()`: the `content://` tree uri the Storage Access Framework grants access through on Android, a `file` uri on the other platforms (read the path with `toFilePath()` after checking the scheme). On Android a failed pick now throws instead of answering `null`. A new `androidOptions` argument forwards a `FilePickerAndroidOptions` (from `android_file_picker`), so an app can ask for a lifetime or read-write grant instead of the default transient, read-only one. The `file_picker` floor moves to `^13.4.0`, the first version with `pickDirectory()`. (`lib/src/facades/pick.dart`, `pubspec.yaml`, `README.md`, `llms.txt`, `doc/basics/pick.md`, `skills/magic-picker/SKILL.md`)
 
+  Upgrade a `Pick.directory()` call:
+
+  ```dart
+  // 1.x
+  final String? path = await Pick.directory();
+
+  // 2.0
+  final Uri? directory = await Pick.directory();
+  if (directory != null && directory.isScheme('file')) {
+    final String path = directory.toFilePath(); // ends in a separator, unlike 1.x
+  }
+  ```
+
+  On Android the uri is a `content://` tree that `dart:io` cannot open: read it with a Storage Access Framework package or your own platform channel.
+
 ### Added
 
 - **`Pick.lost()` gives an app back the photo Android lost by closing it behind the camera or the gallery.** Before, the pick's `Future` never completed in the restarted app and `Pick` offered no way to reach the file `image_picker` had kept. `lost()` answers every recovered image and video as a `MagicFile` (empty when nothing was lost, and on every platform but Android, where the plugin is not called); a failure goes to `onError`, or is thrown without one. The data is handed out once, so call it once at start and remember in the app what the pick was for. (`lib/src/facades/pick.dart`, `test/facades/pick_test.dart`, `README.md`, `llms.txt`, `doc/basics/pick.md`, `skills/magic-picker/SKILL.md`)
 - **`Pick.useCamera` lets an app capture `Pick.camera` photos with its own camera screen (#11).** On iOS `image_picker` opens `UIImagePickerController`, whose interface Apple supports in portrait only, so the `Pick.camera` screen could not turn landscape on an iPhone (a photo taken with the phone held sideways is still a landscape image). An app registers a `PickCameraCapture` (`Future<XFile?> Function(PickCameraRequest)`, built on a camera package of its choice) and keeps calling `Pick.camera`: the request carries `preferredCamera`, `maxWidth`, `maxHeight` and `imageQuality`, `null` is a cancel, and a throw takes the `onError` and `fallbackToGallery` path as before. `Pick.useCamera(null)` restores `image_picker`; `Pick.recordVideo` is unchanged. The docs state the portrait interface limit. (`lib/src/facades/pick.dart`, `test/facades/pick_test.dart`, `README.md`, `llms.txt`, `doc/basics/pick.md`, `doc/guides/testing.md`, `skills/magic-picker/SKILL.md`)
+- **The barrel exports `AndroidOptions`, the type `Pick.directory` takes.** An app that wraps the call needs no import of `file_picker` for it. (`lib/magic_picker.dart`, `test/barrel_test.dart`, `README.md`, `llms.txt`, `doc/getting-started/installation.md`, `skills/magic-picker/SKILL.md`)
 
 ### Changed
 

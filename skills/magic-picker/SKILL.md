@@ -7,7 +7,7 @@ when_to_use: "Use when code imports package:magic_picker or touches Pick, Picker
 
 # magic_picker
 
-File and image picking for a Magic app. The `Pick` facade opens the gallery, camera, file dialog, directory dialog and save dialog, and answers with core's `MagicFile` (a `null` or an empty list when the user cancels). `PickerServiceProvider` sets `LocalAdapterContract.downloadHandler` in `boot()`, so `Storage.download` opens the share sheet on mobile, macOS and Windows and the save dialog on Linux. `XFile.toMagicFile()` and `MagicFile.toXFile()` convert between the two file types.
+File and image picking for a Magic app. The `Pick` facade opens the gallery, camera and file dialog and answers with core's `MagicFile` (a `null` or an empty list when the user cancels); its directory and save dialogs answer a `Uri?`. `PickerServiceProvider` sets `LocalAdapterContract.downloadHandler` in `boot()`, so `Storage.download` opens the share sheet on mobile, macOS and Windows and the save dialog on Linux. `XFile.toMagicFile()` and `MagicFile.toXFile()` convert between the two file types.
 
 This skill covers `magic_picker` only. The Magic framework itself (container, `Storage`, `MagicFile`, `Http`, config) is the `magic-framework` skill.
 
@@ -18,7 +18,7 @@ flutter pub add magic_picker
 dart run magic:dowel plugin:install magic_picker
 ```
 
-Requires Dart >=3.13, Flutter >=3.47 and `magic` ^1.0.0. The installer registers `PickerServiceProvider` in `lib/config/app.dart` and publishes no config. Import only the barrel, `package:magic_picker/magic_picker.dart`, which also exports `XFile` and `CameraDevice`. The app owns the platform permissions: the photo library and camera usage descriptions in `Info.plist` and the file-access entitlements on macOS.
+Requires Dart >=3.13, Flutter >=3.47 and `magic` ^1.0.0. The installer registers `PickerServiceProvider` in `lib/config/app.dart` and publishes no config. Import only the barrel, `package:magic_picker/magic_picker.dart`, which also exports `XFile`, `CameraDevice` and `AndroidOptions`. The app owns the platform permissions: the photo library and camera usage descriptions in `Info.plist` and the file-access entitlements on macOS.
 
 ## Pick rules
 
@@ -26,7 +26,7 @@ Requires Dart >=3.13, Flutter >=3.47 and `magic` ^1.0.0. The installer registers
 2. Give `Pick.camera` and `Pick.recordVideo` an `onError`, `fallbackToGallery: true`, or both. With neither, a refused camera permission rethrows. With `onError` alone the call answers `null`.
    On iOS `Pick.camera` opens `UIImagePickerController`, whose interface stays portrait in a landscape app (the photo still follows how the phone is held). For a landscape camera screen (or any camera screen of the app's own), register `Pick.useCamera((PickCameraRequest request) async => ...)` once from a provider's `boot()`: it answers an `XFile`, `null` for a cancel, and a throw takes the same `onError` and fallback path. `Pick.useCamera(null)` restores `image_picker`; `Pick.recordVideo` never uses the hook.
 3. Pass `extensions` without the dot (`['pdf']`). Do not pass `withData` to `Pick.file` or `Pick.files`; it no longer exists. Bytes load on demand through `readAsBytes`.
-4. `Pick.directory` returns a `Uri?`, not a path: the `content://` tree uri on Android, a `file` uri elsewhere (`toFilePath()` only after checking the scheme). It is not available on the web. The Android grant is transient and read only unless `androidOptions` passes a `FilePickerAndroidOptions` (from `android_file_picker`) asking for a lifetime or read-write grant.
+4. `Pick.directory` returns a `Uri?`, not a path: the `content://` tree uri on Android (which `dart:io` cannot open), a `file` uri elsewhere. Call `toFilePath()` only after checking the scheme; its result ends in a separator. It is not available on the web. A failed pick throws on Android and can answer `null` on the other platforms, like a cancel. The Android grant is transient and read only unless `androidOptions` passes a `FilePickerAndroidOptions` (from `android_file_picker`) asking for a lifetime or read-write grant.
 5. `Pick.saveFile` requires `fileName` and `bytes` and answers a `Uri`. Check `scheme == 'file'` before `toFilePath()`: Android answers the document uri's path part with no scheme, and the web answers `null` after a browser download.
 6. `MagicFile.size` is filled for every pick, but a file removed after the pick leaves `null` or `0`. Treat both as unknown when enforcing an upload limit.
 7. `MagicFile` lives in `package:magic/magic.dart`; import it when you name the type.
@@ -86,4 +86,4 @@ Future<void> export() {
 
 ## Testing
 
-No mocking library is needed. In `setUp()` call `MagicApp.reset()` and `Magic.flush()`. Boot the provider by hand with a recording callback, `await PickerServiceProvider(Magic.app, share: (params) async => shared.add(params)).boot()`, then call the handler or `Storage.download`. `LocalAdapterContract.downloadHandler` is a static that `Magic.flush()` does not clear, so set it to `null` in `tearDown()`. Fake the pickers by replacing `ImagePickerPlatform.instance` and `FilePickerPlatform.instance` and restoring the originals afterwards. The IO form of `toXFile` runs on the VM; the web form needs `flutter test --platform chrome`.
+No mocking library is needed. In `setUp()` call `MagicApp.reset()` and `Magic.flush()`. Boot the provider by hand with a recording callback, `await PickerServiceProvider(Magic.app, share: (params) async => shared.add(params)).boot()`, then call the handler or `Storage.download`. `LocalAdapterContract.downloadHandler` and the `Pick.useCamera` capture are statics that `Magic.flush()` does not clear: in `tearDown()` set the first to `null` and call `Pick.useCamera(null)`. Fake the pickers by replacing `ImagePickerPlatform.instance` and `FilePickerPlatform.instance` and restoring the originals afterwards. The IO form of `toXFile` runs on the VM; the web form needs `flutter test --platform chrome`.

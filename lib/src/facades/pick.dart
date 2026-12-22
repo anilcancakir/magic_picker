@@ -468,8 +468,9 @@ class Pick {
   /// Returns the [Uri] of the directory, or null if cancelled. On Android it
   /// is the `content://` tree uri the Storage Access Framework grants access
   /// through, which is not a path; on the other platforms it is a `file` uri,
-  /// so [Uri.toFilePath] gives the path. Check the scheme before reading one.
-  /// On Android a failed pick throws instead of returning null.
+  /// so [Uri.toFilePath] gives the path, with a trailing separator. Check the
+  /// scheme before reading one. On Android a failed pick throws instead of
+  /// returning null; on the other platforms a failure can return null too.
   ///
   /// By default the Android grant is transient and read only: the uri is
   /// readable until the app stops. To write into the directory or reopen it

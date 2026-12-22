@@ -30,7 +30,7 @@
 | Package | [`magic_picker`](https://pub.dev/packages/magic_picker) |
 | Install | `flutter pub add magic_picker`, then `dart run magic:dowel plugin:install magic_picker` |
 | Import | `package:magic_picker/magic_picker.dart` |
-| Entry points | `Pick` (facade), `PickerServiceProvider` (wiring, download handler), `XFile.toMagicFile()` and `MagicFile.toXFile()` (extensions); re-exports `XFile` and `CameraDevice` |
+| Entry points | `Pick` (facade), `PickerServiceProvider` (wiring, download handler), `XFile.toMagicFile()` and `MagicFile.toXFile()` (extensions); re-exports `XFile`, `CameraDevice` and `AndroidOptions` |
 | Platforms | Android, iOS, web, macOS, Windows and Linux. The camera on desktop needs a custom `image_picker` delegate; `Pick.directory` is not available on the web. |
 | Requires | Dart >=3.13, Flutter >=3.47, `magic` ^1.0.0 |
 | Dependencies | `magic`, `dowel` (runs the installer), `file_picker`, `image_picker`, `share_plus` |
@@ -117,7 +117,7 @@ Rules for an agent writing code against this package. Each one is a mistake that
 
 | Do | Because |
 |----|---------|
-| Import only `package:magic_picker/magic_picker.dart` | Everything under `src/` is private; the barrel also exports `XFile` and `CameraDevice`. |
+| Import only `package:magic_picker/magic_picker.dart` | Everything under `src/` is private; the barrel also exports `XFile`, `CameraDevice` and `AndroidOptions`. |
 | Register `PickerServiceProvider` in `lib/config/app.dart` | It is not auto-registered, and without it `Storage.download` throws on mobile and desktop. |
 | Treat a `null` or empty result as a cancelled pick | Cancelling is not an error. `Pick.saveFile` on the web is the exception: `null` there is the normal answer once the browser was asked to download, and it cannot tell a finished save from a cancelled save prompt. |
 | Pass `onError` or `fallbackToGallery` to `Pick.camera` and `Pick.recordVideo` | Otherwise a refused camera permission rethrows. |
