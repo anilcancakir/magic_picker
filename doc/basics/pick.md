@@ -8,6 +8,7 @@ Open the system gallery, camera, file dialog and save dialog through the `Pick` 
 - [Camera](#camera)
 - [Your Own Camera](#your-own-camera)
 - [Video](#video)
+- [Lost Photos on Android](#lost-photos-on-android)
 - [Files](#files)
 - [Saving a File](#saving-a-file)
 - [Working with the Result](#working-with-the-result)
@@ -44,6 +45,7 @@ Future<void> main() async {
 | `Pick.media({maxWidth, maxHeight, imageQuality})` | `Future<MagicFile?>` | One image or one video from the gallery. |
 | `Pick.video({maxDuration})` | `Future<MagicFile?>` | One video from the gallery. |
 | `Pick.recordVideo({preferredCamera, maxDuration, fallbackToGallery, onError})` | `Future<MagicFile?>` | A video recorded with the camera. |
+| `Pick.lost({onError})` | `Future<List<MagicFile>>` | The photos and videos of a pick Android lost by closing the app; empty elsewhere. |
 | `Pick.file({extensions})` | `Future<MagicFile?>` | One file of any type, or of the listed extensions. |
 | `Pick.files({extensions})` | `Future<List<MagicFile>>` | Several files. |
 | `Pick.directory({androidOptions})` | `Future<Uri?>` | A directory: the `content://` tree uri on Android, a `file` uri elsewhere. Not supported on the web. |
@@ -134,6 +136,31 @@ Future<void> main() async {
 }
 ```
 
+<a name="lost-photos-on-android"></a>
+## Lost Photos on Android
+
+Android may close an app while the camera or the gallery is in front of it. The user takes the photo, the app starts again, and the `Future` of the original pick never completes. `image_picker` keeps the result, and `Pick.lost` hands it out:
+
+```dart
+import 'package:magic_picker/magic_picker.dart';
+
+Future<void> recoverPick() async {
+  final recovered = await Pick.lost(
+    onError: (Object error) => print('Lost pick failed: $error'),
+  );
+
+  for (final file in recovered) {
+    await file.storeAs('recovered');
+  }
+}
+```
+
+Call it once when the app starts, after the first frame rather than in `main()`, and before the next pick. Android saves a camera photo or video only after its media scan, and nothing says when that ends: an empty answer can be too early. The plugin keeps the result until a call returns it or a new pick starts, so asking again later is safe. It hands the data out once, so a second call answers an empty list. The answer does not say what the file was picked for, so save that (the screen, the record being edited) before you open a picker.
+
+It returns images and videos from `image`, `images`, `media`, `video`, `camera` and `recordVideo`. Files from `file` and `files` are not recovered, and neither is the photo of a `Pick.useCamera` capture built on another package. On iOS, the web and desktop the answer is always empty and the plugin is not called.
+
+Pass `onError`: a lost pick that had failed, a failed retrieval and a recovered file that cannot be read go to it, and the readable files are still returned. Without it the first failure is thrown, and the other files are lost with it. A pick that had failed does not always reach it: `image_picker_android` 0.8.13 drops such a result, and `Pick.lost` then answers an empty list.
+
 <a name="files"></a>
 ## Files
 
@@ -217,6 +244,7 @@ Future<void> uploadAvatar() async {
 | `image`, `images`, `media`, `video` | yes | yes | yes | yes |
 | `camera`, `recordVideo` | yes | yes | yes | needs a custom `image_picker` camera delegate |
 | `file`, `files`, `saveFile` | yes | yes | yes | yes |
+| `lost` | yes | always empty | always empty | always empty |
 | `directory` | yes | yes | no | yes |
 
 Each platform's permission setup (photo library and camera usage descriptions on iOS and macOS, file-access entitlements on macOS) is the app's responsibility.
