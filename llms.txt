@@ -1,6 +1,6 @@
 # magic_picker
 
-> File and image picking for Magic apps: the `Pick` facade opens the gallery, camera, file dialog and save dialog and answers with a `MagicFile`, and `PickerServiceProvider` sets the download handler so `Storage.download` opens the share sheet on mobile, macOS and Windows and the save dialog on Linux.
+> File and image picking for Magic apps: the `Pick` facade opens the gallery, camera and file dialog and answers with a `MagicFile`, opens the directory and save dialogs and answers with a `Uri?`, and `PickerServiceProvider` sets the download handler so `Storage.download` opens the share sheet on mobile, macOS and Windows and the save dialog on Linux.
 
 **Stack**: Flutter >=3.47.0 · Dart >=3.13.0 · Requires `magic` ^1.0.0 · Runtime deps: `magic`, `file_picker`, `image_picker`, `share_plus`; dowel runs the installer. No mocking library.
 
@@ -30,7 +30,7 @@ Future<void> main() async {
 - `Pick.useCamera(PickCameraCapture? capture)` replaces `image_picker` behind `Pick.camera` with the app's own capture (`Future<XFile?> Function(PickCameraRequest)`, `null` for a cancel, a throw for a failure), for example a landscape camera screen on iPhone, where the `UIImagePickerController` interface is portrait only (the photo still follows how the phone is held). `null` restores `image_picker`; `Pick.recordVideo` is not affected.
 - `PickerServiceProvider(app, {share})`: `boot()` sets `LocalAdapterContract.downloadHandler`, so `Storage.download` shares the file on mobile, macOS and Windows, and opens the save dialog on Linux. `share` replaces the share sheet (for tests). Not auto-registered.
 - `XFile.toMagicFile()` (`Future<MagicFile>`, every platform) and `MagicFile.toXFile()`: `XFile` on IO, `Future<XFile>` on the web. It throws `UnsupportedError` with no path (IO) or no bytes (web).
-- The barrel re-exports `XFile` and `CameraDevice` from `image_picker`. `MagicFile` comes from `package:magic/magic.dart`.
+- The barrel re-exports `XFile` and `CameraDevice` from `image_picker` and `AndroidOptions` from `file_picker`. `MagicFile` comes from `package:magic/magic.dart`.
 
 ## Platforms
 

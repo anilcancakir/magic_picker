@@ -22,7 +22,7 @@ The installer reads the package's `install.yaml` and injects `PickerServiceProvi
 import 'package:magic_picker/magic_picker.dart';
 ```
 
-The barrel is the only import; everything under `src/` is private. It also re-exports `XFile` and `CameraDevice` from `image_picker`, because both appear in this package's signatures.
+The barrel is the only import; everything under `src/` is private. It also re-exports `XFile` and `CameraDevice` from `image_picker` and `AndroidOptions` from `file_picker`, because they appear in this package's signatures.
 
 <a name="requirements"></a>
 ## Requirements

@@ -226,7 +226,7 @@ Each platform's permission setup (photo library and camera usage descriptions on
 
 | Mistake | Fix |
 |:--------|:----|
-| Treating `null` as a failure | `null` is a cancelled pick. Return early. |
+| Treating `null` as a failure | `null` is a cancelled pick. Return early. Two calls differ: `Pick.saveFile` on the web always answers `null`, and off Android a `null` from `Pick.directory` can also be a failure (see below). |
 | Calling `Pick.camera` with no `onError` and no fallback | A refused permission rethrows. Pass one of the two. |
 | Expecting the `Pick.camera` screen to turn landscape on an iPhone | The `UIImagePickerController` interface stays portrait, whatever the app's orientations (the photo itself follows how the phone is held). Register a capture with a landscape screen through `Pick.useCamera`. |
 | Reading `path` on the web | It is a `blob:` URL for an image pick and `null` for a `Pick.file` pick, and neither is a file path; use `readAsBytes` or `store`. |
@@ -234,7 +234,9 @@ Each platform's permission setup (photo library and camera usage descriptions on
 | Calling `savedTo.toFilePath()` without checking the scheme | Only a `file` uri is a path you can open; the Android answer has no scheme, so it converts to a string that is not a real file path, and the web answers `null`. |
 | Passing `withData` to `Pick.file` or `Pick.files` | The parameter no longer exists. Read bytes with `readAsBytes`. |
 | Calling `Pick.directory` on the web | It is not supported there. |
-| Reading `Pick.directory()` as a path | On Android it answers the `content://` tree uri, which only the Storage Access Framework reads; call `toFilePath()` only on a `file` uri. A failed pick on Android throws rather than answering `null`. |
+| Reading `Pick.directory()` as a path | On Android it answers the `content://` tree uri, which `dart:io` cannot open: read it with a Storage Access Framework package or your own platform channel. Call `toFilePath()` only on a `file` uri. |
+| Comparing `toFilePath()` of a picked directory with a path saved by magic_picker 1.x | It ends in a separator (`/tmp/documents/`), which the 1.x string did not. Drop the trailing separator before you compare or split, except on a root (`/`, `C:\`), where it is part of the path. |
+| Expecting every failed `Pick.directory` to throw | On Android a failed pick throws; on iOS, macOS, Windows and Linux a failure can answer `null`, and the call cannot tell it from a cancel. |
 | Writing into the picked directory on Android, or reopening it after a restart | The default grant is transient and read only. Add `android_file_picker` to your `pubspec.yaml` and pass `androidOptions: FilePickerAndroidOptions(safOptions: AndroidSAFOptions(grant: AndroidSAFGrant.lifetime, accessMode: AndroidSAFAccessMode.readWrite))`. |
 
 <a name="related-documentation"></a>
