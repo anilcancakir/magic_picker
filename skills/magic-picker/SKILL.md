@@ -30,7 +30,7 @@ Requires Dart >=3.13, Flutter >=3.47 and `magic` ^1.0.0. The installer registers
 5. `Pick.saveFile` requires `fileName` and `bytes` and answers a `Uri`. Check `scheme == 'file'` before `toFilePath()`: Android answers the document uri's path part with no scheme, and the web answers `null` after a browser download.
 6. `MagicFile.size` is filled for every pick, but a file removed after the pick leaves `null` or `0`. Treat both as unknown when enforcing an upload limit.
 7. `MagicFile` lives in `package:magic/magic.dart`; import it when you name the type.
-8. Android may close the app behind the camera or gallery, and the pick's `Future` then never completes. Call `Pick.lost(onError: ...)` once at start, before any other pick: the plugin hands the lost files out once. It does not say what they were picked for, so persist that before opening a picker. It is empty on iOS, web and desktop, and does not recover `file`, `files` or a `useCamera` capture built on another package. Without `onError` a failure is thrown.
+8. Android may close the app behind the camera or gallery, and the pick's `Future` then never completes. Call `Pick.lost(onError: ...)` once at start, after the first frame and before any other pick (the camera's result is saved only after a media scan): the plugin hands the lost files out once. It does not say what they were picked for, so persist that before opening a picker. It is empty on iOS, web and desktop, and does not recover `file`, `files` or a `useCamera` capture built on another package. Without `onError` a failure is thrown. An empty list can also mean the lost pick had failed: `image_picker_android` 0.8.13 drops that result.
 
 ## Download rules
 

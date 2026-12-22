@@ -370,8 +370,10 @@ class Pick {
   ///
   /// The `Future` of the original pick never completes in the restarted app;
   /// `image_picker` keeps the result and hands it out **once**. Call this once
-  /// at start, before the next pick. Nothing says what the file was picked
-  /// for, so the app has to remember that itself before it opens a picker.
+  /// at start, before the next pick, and after the first frame: Android saves a
+  /// camera photo only once its media scan is done. Nothing says what the file
+  /// was picked for, so the app has to remember that itself before it opens a
+  /// picker.
   ///
   /// Only picks made through `image_picker` are kept: not [file], [files] or
   /// the photo of a [useCamera] capture built on another package.
@@ -380,7 +382,8 @@ class Pick {
   /// web and desktop it is always empty and the plugin is not called.
   ///
   /// **Failure:** A lost pick that had failed, or a failed retrieval, goes to
-  /// [onError] and answers an empty list. A recovered file that cannot be read
+  /// [onError] and answers an empty list. `image_picker_android` 0.8.13 drops
+  /// a lost pick that had failed, so there only the empty list tells. A recovered file that cannot be read
   /// goes there too, and the readable ones are still returned. Without
   /// [onError] the first failure is thrown and, as the plugin hands the files
   /// out once, the rest are lost with it.

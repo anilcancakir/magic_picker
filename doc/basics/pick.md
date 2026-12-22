@@ -155,11 +155,11 @@ Future<void> recoverPick() async {
 }
 ```
 
-Call it once when the app starts, before the next pick: the plugin hands the data out once, so a second call answers an empty list. The answer does not say what the file was picked for, so save that (the screen, the record being edited) before you open a picker.
+Call it once when the app starts, after the first frame rather than in `main()`, and before the next pick. Android saves a camera photo only after its media scan, which can finish after `main()` has run. The plugin hands the data out once, so a second call answers an empty list. The answer does not say what the file was picked for, so save that (the screen, the record being edited) before you open a picker.
 
 It returns images and videos from `image`, `images`, `media`, `video`, `camera` and `recordVideo`. Files from `file` and `files` are not recovered, and neither is the photo of a `Pick.useCamera` capture built on another package. On iOS, the web and desktop the answer is always empty and the plugin is not called.
 
-Pass `onError`: a lost pick that had failed, a failed retrieval and a recovered file that cannot be read go to it, and the readable files are still returned. Without it the first failure is thrown, and the other files are lost with it.
+Pass `onError`: a lost pick that had failed, a failed retrieval and a recovered file that cannot be read go to it, and the readable files are still returned. Without it the first failure is thrown, and the other files are lost with it. A pick that had failed does not always reach it: `image_picker_android` 0.8.13 drops such a result, and `Pick.lost` then answers an empty list.
 
 <a name="files"></a>
 ## Files
