@@ -4,6 +4,7 @@ import 'package:magic/magic.dart' show LocalAdapterContract, ServiceProvider;
 import 'package:share_plus/share_plus.dart';
 
 import 'facades/pick.dart';
+import 'share_sheet.dart';
 
 /// Hands a share request to the platform share sheet.
 typedef ShareFiles = Future<void> Function(ShareParams params);
@@ -20,7 +21,7 @@ class PickerServiceProvider extends ServiceProvider {
   /// [share] replaces the platform share sheet, which a test cannot reach
   /// without a platform channel.
   PickerServiceProvider(super.app, {ShareFiles? share})
-    : _share = share ?? _shareThroughSheet;
+    : _share = share ?? openShareSheet;
 
   final ShareFiles _share;
 
@@ -57,9 +58,5 @@ class PickerServiceProvider extends ServiceProvider {
       fileName: name,
       bytes: await XFile(fullPath).readAsBytes(),
     );
-  }
-
-  static Future<void> _shareThroughSheet(ShareParams params) {
-    return SharePlus.instance.share(params);
   }
 }
