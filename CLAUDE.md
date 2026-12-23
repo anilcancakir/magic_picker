@@ -25,6 +25,7 @@ lib/
 └── src/
     ├── facades/pick.dart        # Pick: image_picker and file_picker behind MagicFile; shareText over share_plus
     ├── facades/fake_share_sheet.dart  # What Pick.fake() installs behind shareText
+    ├── share_sheet.dart         # openShareSheet: the one call to share_plus; on Windows it clears what the last share left
     ├── picker_service_provider.dart  # Sets the download handler in boot(); `share` seam for tests; Linux saves instead
     ├── storage/                 # magic_file_xfile.dart (toMagicFile) plus _io / _web toXFile; mime_types.dart (shared table)
     └── cli/                     # MagicPickerDowelProvider (no commands; plugin:install needs it)
