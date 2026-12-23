@@ -2,12 +2,12 @@
 name: magic-picker
 description: "Pick files, images and videos in a Magic app with the Pick facade and route Storage.download through PickerServiceProvider."
 version: 2.0.0
-when_to_use: "Use when code imports package:magic_picker or touches Pick, PickerServiceProvider, toMagicFile or toXFile."
+when_to_use: "Use when code imports package:magic_picker or touches Pick, FakeShareSheet, PickerServiceProvider, toMagicFile or toXFile, or shares a text."
 ---
 
 # magic_picker
 
-File and image picking for a Magic app. The `Pick` facade opens the gallery, camera and file dialog and answers with core's `MagicFile` (a `null` or an empty list when the user cancels); its directory and save dialogs answer a `Uri?`. `PickerServiceProvider` sets `LocalAdapterContract.downloadHandler` in `boot()`, so `Storage.download` opens the share sheet on mobile, macOS and Windows and the save dialog on Linux. `XFile.toMagicFile()` and `MagicFile.toXFile()` convert between the two file types.
+File and image picking for a Magic app. The `Pick` facade opens the gallery, camera and file dialog and answers with core's `MagicFile` (a `null` or an empty list when the user cancels); its directory and save dialogs answer a `Uri?`, and `Pick.shareText` shares a text through the share sheet. `PickerServiceProvider` sets `LocalAdapterContract.downloadHandler` in `boot()`, so `Storage.download` opens the share sheet on mobile, macOS and Windows and the save dialog on Linux. `XFile.toMagicFile()` and `MagicFile.toXFile()` convert between the two file types.
 
 This skill covers `magic_picker` only. The Magic framework itself (container, `Storage`, `MagicFile`, `Http`, config) is the `magic-framework` skill.
 
@@ -31,6 +31,14 @@ Requires Dart >=3.13, Flutter >=3.47 and `magic` ^1.0.0. The installer registers
 6. `MagicFile.size` is filled for every pick, but a file removed after the pick leaves `null` or `0`. Treat both as unknown when enforcing an upload limit.
 7. `MagicFile` lives in `package:magic/magic.dart`; import it when you name the type.
 8. Android may close the app behind the camera or gallery, and the pick's `Future` then never completes. Call `Pick.lost(onError: ...)` once at start, after the first frame and before any other pick (a camera result is saved only after a media scan, so an empty answer can be too early; asking again before the next pick is safe): the plugin hands the lost files out once. It does not say what they were picked for, so persist that before opening a picker. It is empty on iOS, web and desktop, and does not recover `file`, `files` or a `useCamera` capture built on another package. Without `onError` a failure is thrown. An empty list can also mean the lost pick had failed: `image_picker_android` 0.8.13 drops that result.
+
+## Share rules
+
+1. Share a text or a link with `Pick.shareText(text, subject: ..., origin: ...)`; do not add `share_plus` to the app for it.
+2. Pass `origin`, the global rect of the tapped control: an iPad needs it to anchor the popover, otherwise it points at the centre of the screen.
+3. A completed call says nothing about delivery: a closed sheet completes too. A platform failure throws, so `try` it where the user needs telling; the macOS picker and the share UI of Windows 10 1809 and later report none.
+4. Linux and older Windows have no sheet and open a `mailto:` link, and so does the web where the browser cannot share.
+5. An empty text throws an `ArgumentError`.
 
 ## Download rules
 
@@ -86,4 +94,4 @@ Future<void> export() {
 
 ## Testing
 
-No mocking library is needed. In `setUp()` call `MagicApp.reset()` and `Magic.flush()`. Boot the provider by hand with a recording callback, `await PickerServiceProvider(Magic.app, share: (params) async => shared.add(params)).boot()`, then call the handler or `Storage.download`. `LocalAdapterContract.downloadHandler` and the `Pick.useCamera` capture are statics that `Magic.flush()` does not clear: in `tearDown()` set the first to `null` and call `Pick.useCamera(null)`. Fake the pickers by replacing `ImagePickerPlatform.instance` and `FilePickerPlatform.instance` and restoring the originals afterwards. The IO form of `toXFile` runs on the VM; the web form needs `flutter test --platform chrome`.
+No mocking library is needed. In `setUp()` call `MagicApp.reset()` and `Magic.flush()`. Boot the provider by hand with a recording callback, `await PickerServiceProvider(Magic.app, share: (params) async => shared.add(params)).boot()`, then call the handler or `Storage.download`. `LocalAdapterContract.downloadHandler` and the `Pick.useCamera` capture are statics that `Magic.flush()` does not clear: in `tearDown()` set the first to `null` and call `Pick.useCamera(null)`. Fake the pickers by replacing `ImagePickerPlatform.instance` and `FilePickerPlatform.instance` and restoring the originals afterwards. For `Pick.shareText`, call `final sheet = Pick.fake()` and assert with `sheet.assertSharedText((text) => ...)` or `sheet.shared`; pass `Pick.fake((params) async => throw ...)` to fake a failed sheet. `Magic.flush()` removes that fake. The IO form of `toXFile` runs on the VM; the web form needs `flutter test --platform chrome`.

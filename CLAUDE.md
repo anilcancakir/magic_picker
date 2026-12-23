@@ -2,7 +2,7 @@
 
 # Magic Picker Plugin
 
-File and image picking for the Magic Framework: the `Pick` facade (gallery, camera and files answer `MagicFile`; the directory and save dialogs answer a `Uri`), `PickerServiceProvider` (sets `LocalAdapterContract.downloadHandler` so `Storage.download` shares on mobile, macOS and Windows and opens the save dialog on Linux) and the `toMagicFile` / `toXFile` extensions.
+File and image picking for the Magic Framework: the `Pick` facade (gallery, camera and files answer `MagicFile`; the directory and save dialogs answer a `Uri`; `shareText` shares a text), `PickerServiceProvider` (sets `LocalAdapterContract.downloadHandler` so `Storage.download` shares on mobile, macOS and Windows and opens the save dialog on Linux) and the `toMagicFile` / `toXFile` extensions.
 
 **Version:** 2.0.0 · **Dart:** >=3.13.0 · **Flutter:** >=3.47.0 · **Requires:** `magic` ^1.0.0
 
@@ -23,7 +23,8 @@ lib/
 ├── magic_picker.dart            # Barrel export, the only public runtime API; re-exports XFile, CameraDevice and AndroidOptions
 ├── cli.dart                     # Flutter-free barrel: the dowel provider only
 └── src/
-    ├── facades/pick.dart        # Pick: image_picker and file_picker behind MagicFile
+    ├── facades/pick.dart        # Pick: image_picker and file_picker behind MagicFile; shareText over share_plus
+    ├── facades/fake_share_sheet.dart  # What Pick.fake() installs behind shareText
     ├── picker_service_provider.dart  # Sets the download handler in boot(); `share` seam for tests; Linux saves instead
     ├── storage/                 # magic_file_xfile.dart (toMagicFile) plus _io / _web toXFile; mime_types.dart (shared table)
     └── cli/                     # MagicPickerDowelProvider (no commands; plugin:install needs it)
@@ -53,7 +54,7 @@ Every feature, fix, or refactor goes through red-green-refactor: write a failing
 
 - Every `setUp()` calls `MagicApp.reset()` and `Magic.flush()`; mock by contract inheritance, never mockito
 - `LocalAdapterContract.downloadHandler` is a static that `Magic.flush()` does not reset: set it to `null` in `tearDown` after any test that boots `PickerServiceProvider`; call `Pick.useCamera(null)` there after a test that registers a capture
-- Fake the pickers through `FilePickerPlatform.instance` and `ImagePickerPlatform.instance` and restore the original in `tearDown`; share through the provider's `share` callback, never a platform channel
+- Fake the pickers through `FilePickerPlatform.instance` and `ImagePickerPlatform.instance` and restore the original in `tearDown`; share a file through the provider's `share` callback and a text through `Pick.fake()`, never a platform channel
 - `toXFile` is platform-split: the VM tests cover the IO form, the web form needs `flutter test --platform chrome`
 - Tests mirror `lib/src/` in `test/`; `test/cli/` asserts the CLI tree imports no UI toolkit and not the runtime barrel
 

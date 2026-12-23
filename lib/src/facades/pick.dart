@@ -1,13 +1,16 @@
 import 'dart:typed_data';
+import 'dart:ui' show Rect;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:image_picker/image_picker.dart';
-import 'package:magic/magic.dart' show MagicFile;
+import 'package:magic/magic.dart' show Magic, MagicFile;
+import 'package:share_plus/share_plus.dart' show ShareParams, SharePlus;
 
 import '../storage/magic_file_xfile.dart';
 import '../storage/mime_types.dart';
+import 'fake_share_sheet.dart';
 
 /// What [Pick.camera] asks a capture registered with [Pick.useCamera] for: the
 /// arguments of the call. [Pick.camera] returns the captured file as it is, so
@@ -43,7 +46,8 @@ typedef PickCameraCapture = Future<XFile?> Function(PickCameraRequest request);
 /// The Pick Facade.
 ///
 /// A Laravel-style facade for file and image picking that integrates
-/// seamlessly with the Magic Storage system.
+/// seamlessly with the Magic Storage system, and for sharing a text through the
+/// system share sheet.
 ///
 /// ## Quick Start
 ///
@@ -80,6 +84,9 @@ class Pick {
 
   /// The capture [camera] uses in place of `image_picker`, set by [useCamera].
   static PickCameraCapture? _cameraCapture;
+
+  /// The container key [fake] binds its share sheet under.
+  static const String _fakeShareSheetKey = 'magic_picker.share';
 
   // ---------------------------------------------------------------------------
   // Camera override
@@ -548,6 +555,71 @@ class Pick {
           'application/octet-stream',
     );
   }
+
+  // ---------------------------------------------------------------------------
+  // Sharing
+  // ---------------------------------------------------------------------------
+
+  /// Shares [text], a link included, through the system share sheet.
+  ///
+  /// **Parameters:**
+  /// - [text]: What to share. `share_plus` throws an [ArgumentError] for an
+  ///   empty one.
+  /// - [subject]: The subject of an email or message built from the share,
+  ///   where the platform takes one.
+  /// - [origin]: The rect, in global coordinates, of the control that was
+  ///   tapped. An iPad needs it to anchor the popover there (without it the
+  ///   popover points at the centre of the screen); a Mac positions the picker
+  ///   at it. Ignored elsewhere.
+  ///
+  /// Completes without an error when the user closes the sheet. A completed
+  /// call does not say that anything was sent.
+  ///
+  /// **Failure:** A platform failure throws. The macOS picker and the Windows
+  /// 10 1809 and later share UI report none. Linux and older Windows have no
+  /// sheet and open a `mailto:` link instead, as the web does where the browser
+  /// cannot share.
+  ///
+  /// ```dart
+  /// await Pick.shareText('https://example.com/@me', origin: buttonRect);
+  /// ```
+  static Future<void> shareText(
+    String text, {
+    String? subject,
+    Rect? origin,
+  }) async {
+    final PickShareAnswer share = Magic.bound(_fakeShareSheetKey)
+        ? Magic.make<FakeShareSheet>(_fakeShareSheetKey).share
+        : SharePlus.instance.share;
+
+    // The result is dropped: closing the sheet is not an error.
+    await share(
+      ShareParams(text: text, subject: subject, sharePositionOrigin: origin),
+    );
+  }
+
+  /// Replaces the share sheet behind [shareText] for a test and returns the
+  /// [FakeShareSheet] to assert on. The pickers are not faked.
+  ///
+  /// [answer] runs for each share; throw from it to fake a failed sheet.
+  /// [unfake] removes the fake, and so does `Magic.flush()`.
+  ///
+  /// ```dart
+  /// final sheet = Pick.fake();
+  ///
+  /// await Pick.shareText('https://example.com/@me');
+  ///
+  /// sheet.assertSharedText((text) => text.contains('example.com'));
+  /// ```
+  static FakeShareSheet fake([PickShareAnswer? answer]) {
+    final FakeShareSheet sheet = FakeShareSheet(answer);
+    Magic.app.setInstance(_fakeShareSheetKey, sheet);
+
+    return sheet;
+  }
+
+  /// Puts the real share sheet back behind [shareText].
+  static void unfake() => Magic.app.removeInstance(_fakeShareSheetKey);
 
   // ---------------------------------------------------------------------------
   // Helpers

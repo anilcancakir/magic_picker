@@ -1,6 +1,6 @@
 # Pick
 
-Open the system gallery, camera, file dialog and save dialog through the `Pick` facade and get a `MagicFile` back on every platform.
+Open the system gallery, camera, file dialog and save dialog through the `Pick` facade and get a `MagicFile` back on every platform, or share a text through the share sheet.
 
 - [Basic Usage](#basic-usage)
 - [Quick Reference](#quick-reference)
@@ -11,6 +11,7 @@ Open the system gallery, camera, file dialog and save dialog through the `Pick` 
 - [Lost Photos on Android](#lost-photos-on-android)
 - [Files](#files)
 - [Saving a File](#saving-a-file)
+- [Sharing Text](#sharing-text)
 - [Working with the Result](#working-with-the-result)
 - [Platform Support](#platform-support)
 - [Gotchas](#gotchas)
@@ -50,6 +51,8 @@ Future<void> main() async {
 | `Pick.files({extensions})` | `Future<List<MagicFile>>` | Several files. |
 | `Pick.directory({androidOptions})` | `Future<Uri?>` | A directory: the `content://` tree uri on Android, a `file` uri elsewhere. Not supported on the web. |
 | `Pick.saveFile({fileName, bytes, mimeType, dialogTitle})` | `Future<Uri?>` | Writes `bytes` through the save dialog and answers where they went. |
+| `Pick.shareText(text, {subject, origin})` | `Future<void>` | Shares a text or a link through the share sheet. |
+| `Pick.fake([answer])`, `Pick.unfake()` | `FakeShareSheet`, `void` | Replaces the share sheet in a test, and puts it back. |
 
 <a name="images"></a>
 ## Images
@@ -209,6 +212,48 @@ Future<void> save(Uint8List pdfBytes) async {
 
 Call `toFilePath()` only after checking for `file`. The MIME type comes from the extension of `fileName` (`report.pdf` becomes `application/pdf`) and falls back to `application/octet-stream`. Pass `mimeType` when the extension does not describe the content: Android and the browser both use it to choose the app that opens the file.
 
+<a name="sharing-text"></a>
+## Sharing Text
+
+```dart
+import 'dart:ui';
+
+import 'package:magic_picker/magic_picker.dart';
+
+Future<void> invite(Rect buttonRect) async {
+  await Pick.shareText(
+    'https://example.com/@me',
+    subject: 'Find me here',
+    origin: buttonRect,
+  );
+}
+```
+
+`shareText` hands a text, a link included, to `share_plus`. `origin` is the rect of the tapped control in global coordinates, sent as `sharePositionOrigin`. An iPad needs it to anchor the popover to that control (without it the popover points at the centre of the screen), and a Mac places the picker at it; other platforms ignore it. `subject` is the subject of an email or message built from the share, where the platform takes one. An empty `text` throws an `ArgumentError`.
+
+Read the rect from the render box of the widget that was tapped:
+
+```dart
+import 'package:flutter/widgets.dart';
+
+Rect originOf(BuildContext context) {
+  final box = context.findRenderObject()! as RenderBox;
+
+  return box.localToGlobal(Offset.zero) & box.size;
+}
+```
+
+Closing the sheet is not an error: the call completes. A completed call does not say that anything was sent. A platform failure throws where the platform reports one, so catch it where the app has something to tell the user. What each platform does:
+
+| Platform | What opens | A closed sheet | A failure |
+|:---------|:-----------|:---------------|:----------|
+| Android | The system chooser | Completes | Throws a `PlatformException` |
+| iOS | The activity sheet | Completes | Throws a `PlatformException` when the sheet cannot be shown; an action that fails after it is chosen completes |
+| macOS | The sharing picker | Completes | The picker reports none |
+| Windows 10 1809 and later | The system share UI; the call completes as soon as it is asked for | Not reported | Not reported |
+| Linux and older Windows | No sheet: a `mailto:` link with the text as the body | Not reported | Throws when the link cannot be opened |
+| Web | The Web Share API, or a `mailto:` link where the browser cannot or will not share | Completes | Throws when the link cannot be opened |
+
 <a name="working-with-the-result"></a>
 ## Working with the Result
 
@@ -246,6 +291,7 @@ Future<void> uploadAvatar() async {
 | `file`, `files`, `saveFile` | yes | yes | yes | yes |
 | `lost` | yes | always empty | always empty | always empty |
 | `directory` | yes | yes | no | yes |
+| `shareText` | yes | yes | share or `mailto:` | share sheet on macOS and Windows 10 1809 and later, `mailto:` elsewhere |
 
 Each platform's permission setup (photo library and camera usage descriptions on iOS and macOS, file-access entitlements on macOS) is the app's responsibility.
 
@@ -262,6 +308,8 @@ Each platform's permission setup (photo library and camera usage descriptions on
 | Calling `savedTo.toFilePath()` without checking the scheme | Only a `file` uri is a path you can open; the Android answer has no scheme, so it converts to a string that is not a real file path, and the web answers `null`. |
 | Passing `withData` to `Pick.file` or `Pick.files` | The parameter no longer exists. Read bytes with `readAsBytes`. |
 | Calling `Pick.directory` on the web | It is not supported there. |
+| Calling `Pick.shareText` without `origin` in an app that runs on an iPad | The popover points at the centre of the screen. Pass the rect of the tapped control. |
+| Reading a completed `Pick.shareText` as "the text was sent" | A closed sheet completes too, and the call returns no result. |
 | Reading `Pick.directory()` as a path | On Android it answers the `content://` tree uri, which `dart:io` cannot open: read it with a Storage Access Framework package or your own platform channel. Call `toFilePath()` only on a `file` uri. |
 | Comparing `toFilePath()` of a picked directory with a path saved by magic_picker 1.x | It ends in a separator (`/tmp/documents/`), which the 1.x string did not. Drop the trailing separator before you compare or split, except on a root (`/`, `C:\`), where it is part of the path. |
 | Expecting every failed `Pick.directory` to throw | On Android a failed pick throws; on iOS, macOS, Windows and Linux a failure can answer `null`, and the call cannot tell it from a cancel. |

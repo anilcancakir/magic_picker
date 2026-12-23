@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **`Pick.shareText` shares a text or a link through the system share sheet (#20).** An app no longer depends on `share_plus` itself for it. It takes an optional `subject` and `origin` (sent as `sharePositionOrigin`, which anchors the popover on an iPad and places the picker on a Mac). Closing the sheet completes normally and a platform failure throws, though the macOS picker and the share UI of Windows 10 1809 and later report no failure. `Pick.fake()` records the shares in a `FakeShareSheet` (`assertSharedText`, `shared`) without a platform channel, and `Pick.unfake()` or `Magic.flush()` removes it. `Storage.download` is unchanged. (`lib/src/facades/pick.dart`, `lib/src/facades/fake_share_sheet.dart`, `lib/magic_picker.dart`, `test/facades/pick_share_test.dart`, `README.md`, `llms.txt`, `doc/basics/pick.md`, `doc/guides/testing.md`, `skills/magic-picker/SKILL.md`)
+
 ## [2.0.0] - 2026-12-22
 
 ### BREAKING

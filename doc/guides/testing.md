@@ -1,8 +1,9 @@
 # Testing
 
-Test code that calls `Pick`, `Storage.download` and the `XFile` conversions without a device, a share sheet or a mocking library.
+Test code that calls `Pick`, `Storage.download` and the `XFile` conversions without a device, a real share sheet or a mocking library.
 
 - [The Download Handler](#the-download-handler)
+- [Faking the Share Sheet](#faking-the-share-sheet)
 - [Resetting the Static](#resetting-the-static)
 - [Faking the Pickers](#faking-the-pickers)
 - [Converting Files](#converting-files)
@@ -48,6 +49,46 @@ void main() {
 ```
 
 `share_plus` is a dependency of this package, so add it to your own `dev_dependencies` when a test names `ShareParams`. To go through `Storage.download`, boot Magic with the provider in `'app': {'providers': [...]}`; `Magic.init` reads `path_provider`, so mock its channel in `setUpAll`.
+
+<a name="faking-the-share-sheet"></a>
+## Faking the Share Sheet
+
+`Pick.fake()` replaces the share sheet behind `Pick.shareText` and returns a `FakeShareSheet` that records what was handed to it, so the test needs no platform channel and no `share_plus` dependency:
+
+```dart
+import 'package:flutter_test/flutter_test.dart';
+import 'package:magic/magic.dart';
+import 'package:magic_picker/magic_picker.dart';
+
+void main() {
+  setUp(() {
+    MagicApp.reset();
+    Magic.flush();
+  });
+
+  test('the invite button shares the profile link', () async {
+    final sheet = Pick.fake();
+
+    await Pick.shareText('https://example.com/@me');
+
+    sheet.assertSharedText((text) => text.contains('example.com/@me'));
+    expect(sheet.shared.single.sharePositionOrigin, isNull);
+  });
+}
+```
+
+`assertSharedText` takes a predicate over the text and, when none matches, throws an `AssertionError` that lists what was shared. `shared` holds the `ShareParams` of every share in order. `Pick.fake` takes an optional answer that runs for each share: throw from it to test what the app does when the sheet fails.
+
+```dart
+import 'package:flutter/services.dart';
+import 'package:magic_picker/magic_picker.dart';
+
+void failTheSheet() {
+  Pick.fake((params) async => throw PlatformException(code: 'Share failed'));
+}
+```
+
+The fake is bound in the Magic container, so `Magic.flush()` removes it and so does `Pick.unfake()`. It takes the place of `share_plus`, so an empty text, which `share_plus` rejects, is recorded instead. It fakes `shareText` only: the pickers and `Storage.download` are not touched.
 
 <a name="resetting-the-static"></a>
 ## Resetting the Static

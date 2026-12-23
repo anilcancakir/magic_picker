@@ -1,6 +1,6 @@
 # magic_picker
 
-> File and image picking for Magic apps: the `Pick` facade opens the gallery, camera and file dialog and answers with a `MagicFile`, opens the directory and save dialogs and answers with a `Uri?`, and `PickerServiceProvider` sets the download handler so `Storage.download` opens the share sheet on mobile, macOS and Windows and the save dialog on Linux.
+> File and image picking for Magic apps: the `Pick` facade opens the gallery, camera and file dialog and answers with a `MagicFile`, opens the directory and save dialogs and answers with a `Uri?`, shares a text through the share sheet, and `PickerServiceProvider` sets the download handler so `Storage.download` opens the share sheet on mobile, macOS and Windows and the save dialog on Linux.
 
 **Stack**: Flutter >=3.47.0 · Dart >=3.13.0 · Requires `magic` ^1.0.0 · Runtime deps: `magic`, `file_picker`, `image_picker`, `share_plus`; dowel runs the installer. No mocking library.
 
@@ -29,6 +29,8 @@ Future<void> main() async {
 - `Pick.camera` and `Pick.recordVideo` take `preferredCamera` (`CameraDevice`), `fallbackToGallery` and `onError`. With neither `onError` nor a fallback, a camera failure rethrows.
 - `Pick.useCamera(PickCameraCapture? capture)` replaces `image_picker` behind `Pick.camera` with the app's own capture (`Future<XFile?> Function(PickCameraRequest)`, `null` for a cancel, a throw for a failure), for example a landscape camera screen on iPhone, where the `UIImagePickerController` interface is portrait only (the photo still follows how the phone is held). `null` restores `image_picker`; `Pick.recordVideo` is not affected.
 - `Pick.lost({onError})` returns `Future<List<MagicFile>>`: the images and videos of a pick Android lost by closing the app behind the camera or gallery. The plugin hands them out once, so call it once at start, after the first frame and before the next pick, and persist what the pick was for. A camera result is saved only after a media scan: an empty answer can be too early, and asking again is safe. Always empty on iOS, web and desktop. A failure goes to `onError`, or is thrown without one; `image_picker_android` 0.8.13 drops a lost pick that had failed and answers an empty list.
+- `Pick.shareText(String text, {String? subject, Rect? origin})` returns `Future<void>`: a text or a link through the share sheet. `origin` (global coordinates) goes out as `sharePositionOrigin`: an iPad needs it to anchor the popover (else it points at the centre), a Mac places the picker at it, others ignore it. An empty text throws `ArgumentError`. A closed sheet completes; a platform failure throws, but the macOS picker and the share UI of Windows 10 1809 and later report none. Linux and older Windows open a `mailto:` link; so does the web where the browser cannot share.
+- `Pick.fake([answer])` returns a `FakeShareSheet` (`shared`: the `ShareParams` in order; `assertSharedText(bool Function(String))`) and replaces the share sheet behind `shareText` until `Pick.unfake()` or `Magic.flush()`. `answer` is `Future<ShareResult> Function(ShareParams)`; throw from it to fake a failure. It skips `share_plus`'s argument checks and fakes no picker.
 - `PickerServiceProvider(app, {share})`: `boot()` sets `LocalAdapterContract.downloadHandler`, so `Storage.download` shares the file on mobile, macOS and Windows, and opens the save dialog on Linux. `share` replaces the share sheet (for tests). Not auto-registered.
 - `XFile.toMagicFile()` (`Future<MagicFile>`, every platform) and `MagicFile.toXFile()`: `XFile` on IO, `Future<XFile>` on the web. It throws `UnsupportedError` with no path (IO) or no bytes (web).
 - The barrel re-exports `XFile` and `CameraDevice` from `image_picker` and `AndroidOptions` from `file_picker`. `MagicFile` comes from `package:magic/magic.dart`.
@@ -57,7 +59,7 @@ Future<void> main() async {
 - [Pick](https://anilcancakir.com/magic/docs/picker/basics/pick.md): every picker, camera fallback, saving, platform support, gotchas.
 - [XFile conversion](https://anilcancakir.com/magic/docs/picker/basics/xfile.md): `toMagicFile`, `toXFile`, IO versus web.
 - [Download](https://anilcancakir.com/magic/docs/picker/basics/download.md): the share-sheet handler and what happens without it.
-- [Testing](https://anilcancakir.com/magic/docs/picker/guides/testing.md): a recording share callback, resetting the static, faking the pickers.
+- [Testing](https://anilcancakir.com/magic/docs/picker/guides/testing.md): a recording share callback, `Pick.fake`, resetting the static, faking the pickers.
 
 ## Links
 

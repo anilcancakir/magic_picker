@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Pick a file, an image or a video and get a <code>MagicFile</code> back.</strong><br/>
-  The <code>Pick</code> facade for Magic apps opens the gallery, camera, file dialog and save dialog on every platform, and <code>PickerServiceProvider</code> lets <code>Storage.download</code> open the share sheet on mobile, macOS and Windows and the save dialog on Linux.
+  The <code>Pick</code> facade for Magic apps opens the gallery, camera, file dialog and save dialog on every platform and shares a text through the share sheet, and <code>PickerServiceProvider</code> lets <code>Storage.download</code> open the share sheet on mobile, macOS and Windows and the save dialog on Linux.
 </p>
 
 <p align="center">
@@ -30,7 +30,7 @@
 | Package | [`magic_picker`](https://pub.dev/packages/magic_picker) |
 | Install | `flutter pub add magic_picker`, then `dart run magic:dowel plugin:install magic_picker` |
 | Import | `package:magic_picker/magic_picker.dart` |
-| Entry points | `Pick` (facade), `PickerServiceProvider` (wiring, download handler), `XFile.toMagicFile()` and `MagicFile.toXFile()` (extensions); re-exports `XFile`, `CameraDevice` and `AndroidOptions` |
+| Entry points | `Pick` (facade), `FakeShareSheet` (what `Pick.fake` returns), `PickerServiceProvider` (wiring, download handler), `XFile.toMagicFile()` and `MagicFile.toXFile()` (extensions); re-exports `XFile`, `CameraDevice` and `AndroidOptions` |
 | Platforms | Android, iOS, web, macOS, Windows and Linux. The camera on desktop needs a custom `image_picker` delegate; `Pick.directory` is not available on the web. |
 | Requires | Dart >=3.13, Flutter >=3.47, `magic` ^1.0.0 |
 | Dependencies | `magic`, `dowel` (runs the installer), `file_picker`, `image_picker`, `share_plus` |
@@ -72,6 +72,20 @@ Future<void> main() async {
 | `Pick.saveFile` | `Future<Uri?>` | Writes bytes through the save dialog; the `Uri` is a `file` uri on desktop and iOS, and on Android only the path part of the document uri, with no scheme; on the web it answers `null` after a browser download. |
 
 A cancelled pick answers `null` (a list: empty), never an error. File contents are read on demand, not at pick time.
+
+## Share
+
+Share a text or a link through the system share sheet.
+
+```dart
+import 'package:magic_picker/magic_picker.dart';
+
+Future<void> invite() async {
+  await Pick.shareText('https://example.com/@me');
+}
+```
+
+Pass `origin` (the rect of the tapped control) so the sheet anchors to it on an iPad, and `subject` for a share that becomes an email. Closing the sheet completes normally and a platform failure throws, though the macOS picker and the share UI of Windows 10 1809 and later report no failure. Linux and older Windows open a `mailto:` link, as the web does where the browser cannot share. In a test, `Pick.fake()` records the shares without a platform channel. The [Pick guide](doc/basics/pick.md#sharing-text) has the platform table.
 
 ## Download
 
@@ -122,6 +136,7 @@ Rules for an agent writing code against this package. Each one is a mistake that
 | Treat a `null` or empty result as a cancelled pick | Cancelling is not an error. `Pick.saveFile` on the web is the exception: `null` there is the normal answer once the browser was asked to download, and it cannot tell a finished save from a cancelled save prompt. |
 | Pass `onError` or `fallbackToGallery` to `Pick.camera` and `Pick.recordVideo` | Otherwise a refused camera permission rethrows. |
 | Read `savedTo.scheme` before `toFilePath()` on a `Pick.saveFile` result | Only `file` uris are paths you can open; Android answers the document uri's path part with no scheme, and the web answers `null` after a browser download. |
+| Share text with `Pick.shareText` and pass `origin` on an iPad | No direct `share_plus` dependency is needed, and without `origin` the iPad popover points at the centre of the screen. |
 | `await` `toXFile()` in code that also builds for the web | It is a `Future` there and synchronous elsewhere. |
 | Do not pass `withData` to `Pick.file` or `Pick.files` | The parameter no longer exists; call `readAsBytes` on the result. |
 | In a test, reset `LocalAdapterContract.downloadHandler` to `null` in `tearDown` | It is a static that `Magic.flush()` does not clear. |
