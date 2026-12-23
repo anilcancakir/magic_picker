@@ -36,7 +36,7 @@ Requires Dart >=3.13, Flutter >=3.47 and `magic` ^1.0.0. The installer registers
 
 1. Share a text or a link with `Pick.shareText(text, subject: ..., origin: ...)`; do not add `share_plus` to the app for it.
 2. Pass `origin`, the global rect of the tapped control: an iPad needs it to anchor the popover, otherwise it points at the centre of the screen.
-3. A completed call says nothing about delivery: a closed sheet completes too. A platform failure throws, so `try` it where the user needs telling; the web, the macOS picker and the share UI of Windows 10 1809 and later report none. On that Windows UI a text shared after a `Storage.download` can carry the downloaded file.
+3. A completed call says nothing about delivery: a closed sheet completes too. A platform failure throws, so `try` it where the user needs telling; the web, the macOS picker and the share UI of Windows 10 1809 and later report none.
 4. Linux and older Windows have no sheet and open a `mailto:` link, and so does the web where the browser cannot share.
 5. An empty text throws an `ArgumentError`.
 

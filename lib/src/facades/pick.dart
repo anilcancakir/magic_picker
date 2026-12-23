@@ -6,10 +6,11 @@ import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:image_picker/image_picker.dart';
 import 'package:magic/magic.dart' show Magic, MagicFile;
-import 'package:share_plus/share_plus.dart' show ShareParams, SharePlus;
+import 'package:share_plus/share_plus.dart' show ShareParams;
 
 import '../storage/magic_file_xfile.dart';
 import '../storage/mime_types.dart';
+import '../share_sheet.dart';
 import 'fake_share_sheet.dart';
 
 /// What [Pick.camera] asks a capture registered with [Pick.useCamera] for: the
@@ -574,8 +575,7 @@ class Pick {
   ///   at it. Ignored elsewhere.
   ///
   /// Completes without an error when the user closes the sheet. A completed
-  /// call does not say that anything was sent. On Windows 10 1809 and later
-  /// `share_plus` can add the file of an earlier `Storage.download`.
+  /// call does not say that anything was sent.
   ///
   /// **Failure:** A platform failure throws. The web, the macOS picker and the
   /// Windows 10 1809 and later share UI report none. Linux and older Windows have no
@@ -592,7 +592,7 @@ class Pick {
   }) async {
     final PickShareAnswer share = Magic.bound(_fakeShareSheetKey)
         ? Magic.make<FakeShareSheet>(_fakeShareSheetKey).share
-        : SharePlus.instance.share;
+        : openShareSheet;
 
     // The result is dropped: closing the sheet is not an error.
     await share(

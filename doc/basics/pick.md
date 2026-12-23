@@ -254,9 +254,6 @@ Closing the sheet is not an error: the call completes. A completed call does not
 | Linux and older Windows | No sheet: a `mailto:` link with the text as the body | Not reported | Throws when the link cannot be opened |
 | Web | The Web Share API, or a `mailto:` link where the browser cannot or will not share | Completes | Not reported |
 
-> [!WARNING]
-> On Windows 10 1809 and later, `share_plus` 13.3.1 keeps what the previous share handed over until the next one replaces it. A `shareText` after a `Storage.download` in the same run can offer that file along with the text, a download after a `shareText` can carry the text, and a share without a `subject` can reuse the last one.
-
 <a name="working-with-the-result"></a>
 ## Working with the Result
 
