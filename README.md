@@ -85,7 +85,7 @@ Future<void> invite() async {
 }
 ```
 
-Pass `origin` (the rect of the tapped control) so the sheet anchors to it on an iPad, and `subject` for a share that becomes an email. Closing the sheet completes normally and a platform failure throws, though the macOS picker and the share UI of Windows 10 1809 and later report no failure. Linux and older Windows open a `mailto:` link, as the web does where the browser cannot share. In a test, `Pick.fake()` records the shares without a platform channel. The [Pick guide](doc/basics/pick.md#sharing-text) has the platform table.
+Pass `origin` (the rect of the tapped control) so the sheet anchors to it on an iPad, and `subject` for a share that becomes an email. Closing the sheet completes normally and a platform failure throws, though the web, the macOS picker and the share UI of Windows 10 1809 and later report no failure. Linux and older Windows open a `mailto:` link, as the web does where the browser cannot share. In a test, `Pick.fake()` records the shares without a platform channel. The [Pick guide](doc/basics/pick.md#sharing-text) has the platform table.
 
 ## Download
 

@@ -229,7 +229,7 @@ Future<void> invite(Rect buttonRect) async {
 }
 ```
 
-`shareText` hands a text, a link included, to `share_plus`. `origin` is the rect of the tapped control in global coordinates, sent as `sharePositionOrigin`. An iPad needs it to anchor the popover to that control (without it the popover points at the centre of the screen), and a Mac places the picker at it; other platforms ignore it. `subject` is the subject of an email or message built from the share, where the platform takes one. An empty `text` throws an `ArgumentError`.
+`shareText` hands a text, a link included, to `share_plus`. `origin` is the rect of the tapped control in global coordinates, sent as `sharePositionOrigin`. An iPad needs it to anchor the popover to that control (without it the popover points at the centre of the screen), and a Mac places the picker at it; other platforms ignore it. `subject` is the subject of an email or message built from the share, where the platform takes one. An empty `text` throws an `ArgumentError`, and an empty `subject` keeps the sheet from opening on iOS, so pass `null` for a blank one.
 
 Read the rect from the render box of the widget that was tapped:
 
@@ -248,11 +248,14 @@ Closing the sheet is not an error: the call completes. A completed call does not
 | Platform | What opens | A closed sheet | A failure |
 |:---------|:-----------|:---------------|:----------|
 | Android | The system chooser | Completes | Throws a `PlatformException` |
-| iOS | The activity sheet | Completes | Throws a `PlatformException` when the sheet cannot be shown; an action that fails after it is chosen completes |
+| iOS | The activity sheet | Completes | Throws a `PlatformException` when the app has no window to show it in; an action that fails after it is chosen completes |
 | macOS | The sharing picker | Completes | The picker reports none |
 | Windows 10 1809 and later | The system share UI; the call completes as soon as it is asked for | Not reported | Not reported |
 | Linux and older Windows | No sheet: a `mailto:` link with the text as the body | Not reported | Throws when the link cannot be opened |
-| Web | The Web Share API, or a `mailto:` link where the browser cannot or will not share | Completes | Throws when the link cannot be opened |
+| Web | The Web Share API, or a `mailto:` link where the browser cannot or will not share | Completes | Not reported |
+
+> [!WARNING]
+> On Windows 10 1809 and later, `share_plus` 13.3.1 keeps what the previous share handed over until the next one replaces it. A `shareText` after a `Storage.download` in the same run can offer that file along with the text, a download after a `shareText` can carry the text, and a share without a `subject` can reuse the last one.
 
 <a name="working-with-the-result"></a>
 ## Working with the Result

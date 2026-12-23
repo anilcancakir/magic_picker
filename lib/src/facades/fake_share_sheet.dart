@@ -1,7 +1,9 @@
-import 'package:share_plus/share_plus.dart' show ShareParams, ShareResult;
+import 'package:share_plus/share_plus.dart' show ShareParams;
 
 /// Stands in for `SharePlus.instance.share` behind a faked `Pick.shareText`.
-typedef PickShareAnswer = Future<ShareResult> Function(ShareParams params);
+///
+/// `Pick.shareText` drops what the sheet answers, so there is nothing to return.
+typedef PickShareAnswer = Future<void> Function(ShareParams params);
 
 /// The share sheet `Pick.fake` installs: it records what `Pick.shareText` hands
 /// over and opens nothing.
@@ -19,12 +21,11 @@ class FakeShareSheet {
   /// What was shared, oldest first, including shares whose answer threw.
   List<ShareParams> get shared => List<ShareParams>.unmodifiable(_shared);
 
-  /// Records [params] and answers [ShareResult.unavailable] when no answer was
-  /// given.
-  Future<ShareResult> share(ShareParams params) async {
+  /// Records [params], then waits for the answer when one was given.
+  Future<void> share(ShareParams params) async {
     _shared.add(params);
 
-    return await _answer?.call(params) ?? ShareResult.unavailable;
+    await _answer?.call(params);
   }
 
   /// Asserts that the text of at least one share satisfies [predicate].

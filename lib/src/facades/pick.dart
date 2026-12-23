@@ -566,17 +566,19 @@ class Pick {
   /// - [text]: What to share. `share_plus` throws an [ArgumentError] for an
   ///   empty one.
   /// - [subject]: The subject of an email or message built from the share,
-  ///   where the platform takes one.
+  ///   where the platform takes one. Pass null for a blank one: iOS refuses to
+  ///   open for an empty subject.
   /// - [origin]: The rect, in global coordinates, of the control that was
   ///   tapped. An iPad needs it to anchor the popover there (without it the
   ///   popover points at the centre of the screen); a Mac positions the picker
   ///   at it. Ignored elsewhere.
   ///
   /// Completes without an error when the user closes the sheet. A completed
-  /// call does not say that anything was sent.
+  /// call does not say that anything was sent. On Windows 10 1809 and later
+  /// `share_plus` can add the file of an earlier `Storage.download`.
   ///
-  /// **Failure:** A platform failure throws. The macOS picker and the Windows
-  /// 10 1809 and later share UI report none. Linux and older Windows have no
+  /// **Failure:** A platform failure throws. The web, the macOS picker and the
+  /// Windows 10 1809 and later share UI report none. Linux and older Windows have no
   /// sheet and open a `mailto:` link instead, as the web does where the browser
   /// cannot share.
   ///
