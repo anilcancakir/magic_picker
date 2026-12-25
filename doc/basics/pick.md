@@ -118,7 +118,8 @@ import 'package:magic_camera/magic_camera.dart' hide CameraDevice;
 import 'package:magic_picker/magic_picker.dart';
 
 void useMagicCamera() {
-  if (!Camera.isSupported) return; // Windows, Linux and tvOS.
+  // Windows, Linux, tvOS, and a web page without HTTPS.
+  if (!Camera.isSupported) return;
 
   Pick.useCapture(photo: _takePhoto, video: _recordVideo);
 }
@@ -138,16 +139,13 @@ Future<MagicFile?> _takePhoto(PickCameraRequest request) async {
 
 Future<MagicFile?> _recordVideo(PickVideoRequest request) async {
   await _askForCamera();
-  final microphone = await Camera.permission(
-    kind: CameraPermissionKind.microphone,
-    ask: true,
-  );
+  final sound = await _mayRecordSound();
 
   return _open(
     CameraPage(
       lens: _lensOf(request.preferredCamera),
       video: true,
-      audio: microphone == CameraPermission.granted,
+      audio: sound,
       maxDuration: request.maxDuration,
       shutterBuilder: CameraPage.removed, // A video only, no photo.
     ),
@@ -162,6 +160,21 @@ Future<void> _askForCamera() async {
   }
 }
 
+/// A browser throws when there is no microphone or another app holds it. The
+/// video is then silent instead of lost.
+Future<bool> _mayRecordSound() async {
+  try {
+    final microphone = await Camera.permission(
+      kind: CameraPermissionKind.microphone,
+      ask: true,
+    );
+
+    return microphone == CameraPermission.granted;
+  } on CameraException {
+    return false;
+  }
+}
+
 CameraLens _lensOf(CameraDevice device) =>
     device == CameraDevice.front ? CameraLens.front : CameraLens.back;
 
@@ -170,7 +183,9 @@ Future<MagicFile?> _open(CameraPage page) =>
 ```
 
 - Both packages export a `CameraDevice`. The one in a request is `magic_picker`'s, so hide the other.
-- A video with sound needs the microphone entries of `magic_camera`'s installation page. For silent videos leave out the microphone question and `audio`: iOS and macOS end an app that asks without its usage string.
+- `maxSide` limits the longer side, so the photo fits inside both limits and can be smaller than the one `image_picker` makes of the same numbers.
+- A camera that fails once the page is open, for example because another app holds it, shows its message there. Closing the page then counts as a cancel: `onError` does not run, and `fallbackToGallery` still opens the gallery.
+- A video with sound needs the microphone entries of `magic_camera`'s installation page. For silent videos leave out `_mayRecordSound` and `audio`: iOS and macOS end an app that asks without its usage string.
 - `magic_camera` adds the `CAMERA` permission to the Android manifest. From then on `image_picker` asks for it too, before it opens the system camera for a `Pick.camera` or `Pick.recordVideo` without a capture of the app's own.
 
 ### With an XFile
