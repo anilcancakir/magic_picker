@@ -93,12 +93,12 @@ The fake is bound in the Magic container, so `Magic.flush()` removes it and so d
 <a name="resetting-the-static"></a>
 ## Resetting the Static
 
-`LocalAdapterContract.downloadHandler` is a static field. `MagicApp.reset()` and `Magic.flush()` do not clear it, so a handler installed by one test is still there in the next. Set it back to `null` in `tearDown`, as the sample above does. The capture registered with `Pick.useCamera` is static too: a test that boots a provider which registers one calls `Pick.useCamera(null)` in `tearDown`.
+`LocalAdapterContract.downloadHandler` is a static field. `MagicApp.reset()` and `Magic.flush()` do not clear it, so a handler installed by one test is still there in the next. Set it back to `null` in `tearDown`, as the sample above does. The captures registered with `Pick.useCapture` and `Pick.useCamera` are static too: a test that boots a provider which registers one calls `Pick.useCapture()` in `tearDown`, which clears both.
 
 <a name="faking-the-pickers"></a>
 ## Faking the Pickers
 
-`Pick` calls the platform singletons that `image_picker` and `file_picker` publish: `ImagePickerPlatform.instance` for images, camera and video, and `FilePickerPlatform.instance` for files, directories and the save dialog. A test replaces the instance with a fake that extends the platform interface and restores the original afterwards. Depend on `image_picker_platform_interface` and `file_picker` in `dev_dependencies` to name them. The package's own `test/facades/pick_test.dart` shows complete fakes of both. While a capture is registered with `Pick.useCamera`, `Pick.camera` calls it instead of `ImagePickerPlatform`, so a test can fake the camera with `Pick.useCamera((PickCameraRequest request) async => photo)` and skip the platform fake.
+`Pick` calls the platform singletons that `image_picker` and `file_picker` publish: `ImagePickerPlatform.instance` for images, camera and video, and `FilePickerPlatform.instance` for files, directories and the save dialog. A test replaces the instance with a fake that extends the platform interface and restores the original afterwards. Depend on `image_picker_platform_interface` and `file_picker` in `dev_dependencies` to name them. The package's own `test/facades/pick_test.dart` shows complete fakes of both. The camera needs no platform fake: `Pick.useCapture(photo: (PickCameraRequest request) async => photo)` makes `Pick.camera` answer a `MagicFile` of the test, and `video:` does the same for `Pick.recordVideo`.
 
 <a name="converting-files"></a>
 ## Converting Files
