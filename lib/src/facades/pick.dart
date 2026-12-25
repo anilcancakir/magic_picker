@@ -9,7 +9,6 @@ import 'package:magic/magic.dart' show Magic, MagicFile;
 import 'package:share_plus/share_plus.dart' show ShareParams;
 
 import '../storage/magic_file_xfile.dart';
-import '../storage/mime_types.dart';
 import '../share_sheet.dart';
 import 'fake_share_sheet.dart';
 
@@ -624,7 +623,7 @@ class Pick {
       bytes: bytes,
       mimeType:
           mimeType ??
-          mimeTypeForFileName(fileName) ??
+          MagicFile.mimeTypeFor(fileName) ??
           'application/octet-stream',
     );
   }
@@ -716,7 +715,7 @@ class Pick {
       path: file.path,
       name: file.name,
       size: await file.length(),
-      mimeType: mimeTypeForFileName(file.name),
+      mimeType: MagicFile.mimeTypeFor(file.name),
       bytesReader: file.readAsBytes,
     );
   }

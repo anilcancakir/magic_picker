@@ -4,7 +4,7 @@
 
 File and image picking for the Magic Framework: the `Pick` facade (gallery, camera and files answer `MagicFile`; the directory and save dialogs answer a `Uri`; `shareText` shares a text), `PickerServiceProvider` (sets `LocalAdapterContract.downloadHandler` so `Storage.download` shares on mobile, macOS and Windows and opens the save dialog on Linux) and the `toMagicFile` / `toXFile` extensions.
 
-**Version:** 2.1.0 · **Dart:** >=3.13.0 · **Flutter:** >=3.47.0 · **Requires:** `magic` ^1.0.0
+**Version:** 2.1.0 · **Dart:** >=3.13.0 · **Flutter:** >=3.47.0 · **Requires:** `magic` ^1.19.0
 
 ## Commands
 
@@ -27,7 +27,7 @@ lib/
     ├── facades/fake_share_sheet.dart  # What Pick.fake() installs behind shareText
     ├── share_sheet.dart         # openShareSheet: the one call to share_plus; on Windows it clears what the last share left
     ├── picker_service_provider.dart  # Sets the download handler in boot(); `share` seam for tests; Linux saves instead
-    ├── storage/                 # magic_file_xfile.dart (toMagicFile) plus _io / _web toXFile; mime_types.dart (shared table)
+    ├── storage/                 # magic_file_xfile.dart (toMagicFile) plus _io / _web toXFile
     └── cli/                     # MagicPickerDowelProvider (no commands; plugin:install needs it)
 
 install.yaml                     # Registers the provider; no config, no stub
@@ -68,7 +68,7 @@ Every feature, fix, or refactor goes through red-green-refactor: write a failing
 | Dropping the `await` on the gallery fallback inside `Pick.camera` or `Pick.recordVideo` | A failure there escapes the `catch` and `onError` never fires; keep `return await` |
 | Depending on `magic_camera` for the camera | It puts `CAMERA` and CameraX into every app that only picks from the gallery; the app connects the two through `Pick.useCapture`, with the recipe in `doc/basics/pick.md` |
 | Sharing a file through `share_plus` on Linux | It throws `UnimplementedError` for any file there; the handler routes Linux through `Pick.saveFile` with the file's bytes. Windows before 10 build 17763 has the same limit and is not detected |
-| Trusting `XFile.mimeType` in `toMagicFile` | `image_picker` leaves it null on Android and iOS; `toMagicFile` falls back to `mimeTypeForFileName`, the table `Pick.file` uses. Add new types in `mime_types.dart` only |
+| Trusting `XFile.mimeType` in `toMagicFile` | `image_picker` leaves it null on Android and iOS; `toMagicFile` falls back to `MagicFile.mimeTypeFor`, as `Pick.file` does. New types go into that table, in `magic` |
 | Giving `toXFile` one type on both platforms | The web has no path to wrap and has to read bytes, so it is a `Future` there by design |
 | Importing Flutter or the runtime barrel from `lib/src/cli/` | The dowel dispatcher is a pure Dart process; the CLI tree imports `dart:` libraries and the dowel barrel only |
 | Documenting Info.plist or manifest setup as the plugin's job | It is the app's; `install.yaml` only reminds the user in its post-install message |
