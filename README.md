@@ -31,7 +31,7 @@
 | Install | `flutter pub add magic_picker`, then `dart run magic:dowel plugin:install magic_picker` |
 | Import | `package:magic_picker/magic_picker.dart` |
 | Entry points | `Pick` (facade), `FakeShareSheet` (what `Pick.fake` returns), `PickerServiceProvider` (wiring, download handler), `XFile.toMagicFile()` and `MagicFile.toXFile()` (extensions); re-exports `XFile`, `CameraDevice` and `AndroidOptions` |
-| Platforms | Android, iOS, web, macOS, Windows and Linux. The camera on desktop needs a custom `image_picker` delegate; `Pick.directory` is not available on the web. |
+| Platforms | Android, iOS, web, macOS, Windows and Linux. The camera on desktop needs a capture registered with `Pick.useCapture` or a custom `image_picker` delegate; `Pick.directory` is not available on the web. |
 | Requires | Dart >=3.13, Flutter >=3.47, `magic` ^1.19.0 |
 | Dependencies | `magic`, `dowel` (runs the installer), `file_picker`, `image_picker`, `share_plus` |
 | License | MIT |
