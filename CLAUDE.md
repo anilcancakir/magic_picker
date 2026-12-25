@@ -4,7 +4,7 @@
 
 File and image picking for the Magic Framework: the `Pick` facade (gallery, camera and files answer `MagicFile`; the directory and save dialogs answer a `Uri`; `shareText` shares a text), `PickerServiceProvider` (sets `LocalAdapterContract.downloadHandler` so `Storage.download` shares on mobile, macOS and Windows and opens the save dialog on Linux) and the `toMagicFile` / `toXFile` extensions.
 
-**Version:** 2.1.0 · **Dart:** >=3.13.0 · **Flutter:** >=3.47.0 · **Requires:** `magic` ^1.19.0
+**Version:** 2.2.0 · **Dart:** >=3.13.0 · **Flutter:** >=3.47.0 · **Requires:** `magic` ^1.19.0
 
 ## Commands
 
