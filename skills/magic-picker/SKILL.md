@@ -18,7 +18,7 @@ flutter pub add magic_picker
 dart run magic:dowel plugin:install magic_picker
 ```
 
-Requires Dart >=3.13, Flutter >=3.47 and `magic` ^1.0.0. The installer registers `PickerServiceProvider` in `lib/config/app.dart` and publishes no config. Import only the barrel, `package:magic_picker/magic_picker.dart`, which also exports `XFile`, `CameraDevice` and `AndroidOptions`. The app owns the platform permissions: the photo library and camera usage descriptions in `Info.plist` and the file-access entitlements on macOS.
+Requires Dart >=3.13, Flutter >=3.47 and `magic` ^1.19.0. The installer registers `PickerServiceProvider` in `lib/config/app.dart` and publishes no config. Import only the barrel, `package:magic_picker/magic_picker.dart`, which also exports `XFile`, `CameraDevice` and `AndroidOptions`. The app owns the platform permissions: the photo library and camera usage descriptions in `Info.plist` and the file-access entitlements on macOS.
 
 ## Pick rules
 

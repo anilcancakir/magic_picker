@@ -8,8 +8,6 @@ library;
 import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:magic/magic.dart' show MagicFile;
 
-import 'mime_types.dart';
-
 export 'magic_file_xfile_io.dart'
     if (dart.library.js_interop) 'magic_file_xfile_web.dart';
 
@@ -27,7 +25,7 @@ extension XFileToMagicFile on XFile {
       path: path,
       name: name,
       size: await length(),
-      mimeType: mimeType ?? mimeTypeForFileName(name),
+      mimeType: mimeType ?? MagicFile.mimeTypeFor(name),
       bytesReader: readAsBytes,
     );
   }

@@ -18,7 +18,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  magic: ^1.0.0
+  # 1.19.0 is the first release with `MagicFile.mimeTypeFor`, which names the
+  # type of a picked and a saved file.
+  magic: ^1.19.0
   dowel: ^1.0.0
   file_picker: ^13.4.0
   image_picker: ^1.2.4
