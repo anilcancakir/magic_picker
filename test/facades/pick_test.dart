@@ -668,6 +668,132 @@ void main() {
     });
   });
 
+  group('Pick.useCapture', () {
+    late ImagePickerPlatform original;
+    late _FakeImagePicker picker;
+    late List<Object> reported;
+
+    final MagicFile hostPhoto = MagicFile(name: 'host.jpg', size: 7);
+    final MagicFile hostClip = MagicFile(name: 'host.mp4', size: 9);
+
+    setUp(() {
+      original = ImagePickerPlatform.instance;
+      picker = _FakeImagePicker(XFile.fromData(Uint8List(1), name: 'a.png'));
+      ImagePickerPlatform.instance = picker;
+      reported = <Object>[];
+    });
+    tearDown(() {
+      Pick.useCapture();
+      ImagePickerPlatform.instance = original;
+    });
+
+    test('the captured files are answered as they are', () async {
+      Pick.useCapture(
+        photo: (PickCameraRequest request) async => hostPhoto,
+        video: (PickVideoRequest request) async => hostClip,
+      );
+
+      expect(await Pick.camera(), same(hostPhoto));
+      expect(await Pick.recordVideo(), same(hostClip));
+      expect(picker.sources, isEmpty);
+    });
+
+    test('the requests carry every argument of the call', () async {
+      PickCameraRequest? photo;
+      PickVideoRequest? video;
+      Pick.useCapture(
+        photo: (PickCameraRequest request) async {
+          photo = request;
+
+          return hostPhoto;
+        },
+        video: (PickVideoRequest request) async {
+          video = request;
+
+          return hostClip;
+        },
+      );
+
+      await Pick.camera(
+        preferredCamera: CameraDevice.front,
+        maxWidth: 800,
+        maxHeight: 600,
+        imageQuality: 70,
+      );
+      await Pick.recordVideo(
+        preferredCamera: CameraDevice.front,
+        maxDuration: const Duration(seconds: 30),
+      );
+
+      expect(photo?.preferredCamera, CameraDevice.front);
+      expect(photo?.maxWidth, 800);
+      expect(photo?.maxHeight, 600);
+      expect(photo?.imageQuality, 70);
+      expect(video?.preferredCamera, CameraDevice.front);
+      expect(video?.maxDuration, const Duration(seconds: 30));
+    });
+
+    test('a capture left out stays with image_picker', () async {
+      Pick.useCapture(photo: (PickCameraRequest request) async => hostPhoto);
+
+      expect((await Pick.recordVideo())?.size, 1);
+
+      Pick.useCapture(video: (PickVideoRequest request) async => hostClip);
+
+      expect((await Pick.camera())?.size, 1);
+      expect(picker.sources, [ImageSource.camera, ImageSource.camera]);
+    });
+
+    test(
+      'a null video is a cancel, and opens the gallery when asked',
+      () async {
+        Pick.useCapture(video: (PickVideoRequest request) async => null);
+
+        expect(await Pick.recordVideo(), isNull);
+        expect(picker.sources, isEmpty);
+
+        final MagicFile? file = await Pick.recordVideo(fallbackToGallery: true);
+
+        expect(file?.size, 1);
+        expect(picker.sources, [ImageSource.gallery]);
+      },
+    );
+
+    test('a failed video takes the onError and fallback path', () async {
+      final StateError denied = StateError('host camera denied');
+      Pick.useCapture(video: (PickVideoRequest request) async => throw denied);
+
+      await expectLater(Pick.recordVideo(), throwsA(same(denied)));
+
+      final MagicFile? file = await Pick.recordVideo(
+        fallbackToGallery: true,
+        onError: reported.add,
+      );
+
+      expect(reported, [same(denied)]);
+      expect(file?.size, 1);
+      expect(picker.sources, [ImageSource.gallery]);
+    });
+
+    test('the photo is the one of the last registration', () async {
+      final XFile cameraPhoto = XFile.fromData(Uint8List(3), name: 'x.jpg');
+      Pick.useCapture(
+        photo: (PickCameraRequest request) async => hostPhoto,
+        video: (PickVideoRequest request) async => hostClip,
+      );
+
+      Pick.useCamera((PickCameraRequest request) async => cameraPhoto);
+
+      expect((await Pick.camera())?.size, 3);
+
+      Pick.useCamera(null);
+
+      expect((await Pick.camera())?.size, 1);
+      // useCamera is about the photo only.
+      expect(await Pick.recordVideo(), same(hostClip));
+    });
+  });
+
   group('Pick.recordVideo failure handling', () {
     late ImagePickerPlatform original;
     late List<Object> reported;

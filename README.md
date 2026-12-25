@@ -65,7 +65,8 @@ Future<void> main() async {
 | `Pick.image`, `Pick.media`, `Pick.video` | `Future<MagicFile?>` | One image, one image or video, one video from the gallery. |
 | `Pick.images` | `Future<List<MagicFile>>` | Several images; empty on cancel. |
 | `Pick.camera`, `Pick.recordVideo` | `Future<MagicFile?>` | A photo or a recording; `fallbackToGallery` and `onError` handle a refused permission. |
-| `Pick.useCamera(capture)` | `void` | Captures `Pick.camera` photos with the app's own camera screen, for example a landscape camera screen on iPhone, where the system picker's interface is portrait only. |
+| `Pick.useCapture({photo, video})` | `void` | Takes the photos of `Pick.camera` and the videos of `Pick.recordVideo` with the app's own camera screen, for example the one of [`magic_camera`](https://pub.dev/packages/magic_camera) ([recipe](doc/basics/pick.md#your-own-camera)). On iPhone the system picker's interface is portrait only. |
+| `Pick.useCamera(capture)` | `void` | The same for photos alone, with a capture that answers an `XFile`. |
 | `Pick.lost` | `Future<List<MagicFile>>` | The photos and videos of a pick Android lost by closing the app behind the camera; call once at start. Empty on other platforms. |
 | `Pick.file`, `Pick.files` | `Future<MagicFile?>`, `Future<List<MagicFile>>` | One or several files, optionally filtered by `extensions`. |
 | `Pick.directory` | `Future<Uri?>` | A directory: a `content://` tree uri on Android, a `file` uri elsewhere; not on the web. |

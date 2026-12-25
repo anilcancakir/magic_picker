@@ -23,7 +23,7 @@ lib/
 ├── magic_picker.dart            # Barrel export, the only public runtime API; re-exports XFile, CameraDevice and AndroidOptions
 ├── cli.dart                     # Flutter-free barrel: the dowel provider only
 └── src/
-    ├── facades/pick.dart        # Pick: image_picker and file_picker behind MagicFile; shareText over share_plus
+    ├── facades/pick.dart        # Pick: image_picker and file_picker behind MagicFile, useCapture for an app's own camera; shareText over share_plus
     ├── facades/fake_share_sheet.dart  # What Pick.fake() installs behind shareText
     ├── share_sheet.dart         # openShareSheet: the one call to share_plus; on Windows it clears what the last share left
     ├── picker_service_provider.dart  # Sets the download handler in boot(); `share` seam for tests; Linux saves instead
@@ -54,7 +54,7 @@ Every feature, fix, or refactor goes through red-green-refactor: write a failing
 ## Testing
 
 - Every `setUp()` calls `MagicApp.reset()` and `Magic.flush()`; mock by contract inheritance, never mockito
-- `LocalAdapterContract.downloadHandler` is a static that `Magic.flush()` does not reset: set it to `null` in `tearDown` after any test that boots `PickerServiceProvider`; call `Pick.useCamera(null)` there after a test that registers a capture
+- `LocalAdapterContract.downloadHandler` is a static that `Magic.flush()` does not reset: set it to `null` in `tearDown` after any test that boots `PickerServiceProvider`; call `Pick.useCapture()` there after a test that registers a capture
 - Fake the pickers through `FilePickerPlatform.instance` and `ImagePickerPlatform.instance` and restore the original in `tearDown`; share a file through the provider's `share` callback and a text through `Pick.fake()`, never a platform channel
 - `toXFile` is platform-split: the VM tests cover the IO form, the web form needs `flutter test --platform chrome`
 - Tests mirror `lib/src/` in `test/`; `test/cli/` asserts the CLI tree imports no UI toolkit and not the runtime barrel
@@ -66,6 +66,7 @@ Every feature, fix, or refactor goes through red-green-refactor: write a failing
 | Re-adding `withData` to `Pick.file` or `Pick.files` | `file_picker` 12 stopped forwarding it; bytes load lazily through `MagicFile.readAsBytes` |
 | Reading `PlatformFile.lengthSync()` for the size | It is `null` for every Windows and Linux pick; `length()` measures the file |
 | Dropping the `await` on the gallery fallback inside `Pick.camera` or `Pick.recordVideo` | A failure there escapes the `catch` and `onError` never fires; keep `return await` |
+| Depending on `magic_camera` for the camera | It puts `CAMERA` and CameraX into every app that only picks from the gallery; the app connects the two through `Pick.useCapture`, with the recipe in `doc/basics/pick.md` |
 | Sharing a file through `share_plus` on Linux | It throws `UnimplementedError` for any file there; the handler routes Linux through `Pick.saveFile` with the file's bytes. Windows before 10 build 17763 has the same limit and is not detected |
 | Trusting `XFile.mimeType` in `toMagicFile` | `image_picker` leaves it null on Android and iOS; `toMagicFile` falls back to `mimeTypeForFileName`, the table `Pick.file` uses. Add new types in `mime_types.dart` only |
 | Giving `toXFile` one type on both platforms | The web has no path to wrap and has to read bytes, so it is a `Future` there by design |

@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **`Pick.useCapture` puts the app's own camera screen behind `Pick.camera` and `Pick.recordVideo`.** `Pick.useCamera` covered photos only and asked for an `XFile`, so an app with `magic_camera` had to convert its `MagicFile` and still recorded videos through `image_picker`. `useCapture(photo:, video:)` takes a `MagicFile` for both; the video capture receives a `PickVideoRequest` with `preferredCamera` and `maxDuration`. Cancel, `onError` and `fallbackToGallery` work as before, and one left out stays with `image_picker`. `Pick.useCamera` is unchanged. The Pick guide has the recipe for `magic_camera`, which stays an optional companion. (`lib/src/facades/pick.dart`, `test/facades/pick_test.dart`, `README.md`, `llms.txt`, `doc/basics/pick.md`, `doc/guides/testing.md`, `skills/magic-picker/SKILL.md`)
+
 ## [2.1.0] - 2026-12-23
 
 ### Added

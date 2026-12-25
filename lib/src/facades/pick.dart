@@ -13,9 +13,10 @@ import '../storage/mime_types.dart';
 import '../share_sheet.dart';
 import 'fake_share_sheet.dart';
 
-/// What [Pick.camera] asks a capture registered with [Pick.useCamera] for: the
-/// arguments of the call. [Pick.camera] returns the captured file as it is, so
-/// the capture applies the size and quality limits itself.
+/// What [Pick.camera] asks a capture registered with [Pick.useCapture] or
+/// [Pick.useCamera] for: the arguments of the call. [Pick.camera] returns the
+/// captured file as it is, so the capture applies the size and quality limits
+/// itself.
 class PickCameraRequest {
   /// The camera the caller prefers; a capture screen opens on it.
   final CameraDevice preferredCamera;
@@ -37,12 +38,38 @@ class PickCameraRequest {
   });
 }
 
-/// A photo capture that replaces `image_picker` behind [Pick.camera].
+/// What [Pick.recordVideo] asks a capture registered with [Pick.useCapture]
+/// for: the arguments of the call. The capture ends the recording at
+/// [maxDuration] itself.
+class PickVideoRequest {
+  /// The camera the caller prefers; a capture screen opens on it.
+  final CameraDevice preferredCamera;
+
+  /// The longest recording, `null` for no limit.
+  final Duration? maxDuration;
+
+  const PickVideoRequest({required this.preferredCamera, this.maxDuration});
+}
+
+/// A photo capture for [Pick.useCamera], for a camera package that answers an
+/// `XFile`.
 ///
 /// Answers the photo, or `null` when the user closed the camera without one.
 /// A throw is a camera failure (a refused permission, no camera), which
 /// [Pick.camera] hands to its `onError` and gallery fallback.
 typedef PickCameraCapture = Future<XFile?> Function(PickCameraRequest request);
+
+/// The photo capture of [Pick.useCapture]. Answers and throws as a
+/// [PickCameraCapture] does, with a [MagicFile].
+typedef PickPhotoCapture = Future<MagicFile?> Function(
+  PickCameraRequest request,
+);
+
+/// The video capture of [Pick.useCapture]. Answers and throws as a
+/// [PickPhotoCapture] does.
+typedef PickVideoCapture = Future<MagicFile?> Function(
+  PickVideoRequest request,
+);
 
 /// The Pick Facade.
 ///
@@ -78,13 +105,19 @@ typedef PickCameraCapture = Future<XFile?> Function(PickCameraRequest request);
 /// | `files()` | ✅ | ✅ | ✅ | ✅ |
 /// | `directory()` | ✅ | ✅ | ❌ | ✅ |
 ///
-/// ⚠️ Desktop camera requires custom delegate setup.
+/// ⚠️ Desktop camera requires custom delegate setup, or a capture registered
+/// with [useCapture].
 class Pick {
   /// The image picker instance.
   static final ImagePicker _imagePicker = ImagePicker();
 
-  /// The capture [camera] uses in place of `image_picker`, set by [useCamera].
-  static PickCameraCapture? _cameraCapture;
+  /// The capture [camera] uses in place of `image_picker`, set by [useCapture]
+  /// and [useCamera].
+  static PickPhotoCapture? _photoCapture;
+
+  /// The capture [recordVideo] uses in place of `image_picker`, set by
+  /// [useCapture].
+  static PickVideoCapture? _videoCapture;
 
   /// The container key [fake] binds its share sheet under.
   static const String _fakeShareSheetKey = 'magic_picker.share';
@@ -93,16 +126,37 @@ class Pick {
   // Camera override
   // ---------------------------------------------------------------------------
 
-  /// Lets the app capture the photos of [camera] with its own camera screen.
+  /// Lets the app take the photos of [camera] and the videos of [recordVideo]
+  /// with its own camera screen, such as one built on `magic_camera`.
+  ///
+  /// The callers do not change: cancel, `onError` and `fallbackToGallery` work
+  /// as they do with `image_picker`. A capture that is left out stays with
+  /// `image_picker`, so `Pick.useCapture()` puts both back. Register it once,
+  /// from a service provider's `boot()`.
+  ///
+  /// ```dart
+  /// Pick.useCapture(
+  ///   photo: (PickCameraRequest request) => openCamera(request),
+  ///   video: (PickVideoRequest request) => openRecorder(request),
+  /// );
+  /// ```
+  static void useCapture({PickPhotoCapture? photo, PickVideoCapture? video}) {
+    _photoCapture = photo;
+    _videoCapture = video;
+  }
+
+  /// Lets the app capture the photos of [camera] with its own camera screen,
+  /// built on a package that answers an `XFile` (`camera`, for example). It
+  /// takes the place of the photo capture of [useCapture], which answers a
+  /// [MagicFile] and covers [recordVideo] too.
   ///
   /// On iOS `image_picker` opens `UIImagePickerController`, whose interface
   /// Apple supports in portrait only: a photo taken with the iPhone held
   /// sideways is still a landscape image, but the camera screen does not
   /// rotate with a landscape app. An app that needs a landscape camera screen
-  /// registers a capture built on a camera package (`camera`, for example)
-  /// and keeps calling [camera]: the
-  /// cancel, `onError` and `fallbackToGallery` behaviour stays the same.
-  /// [recordVideo] still records through `image_picker`.
+  /// registers a capture and keeps calling [camera]: the cancel, `onError` and
+  /// `fallbackToGallery` behaviour stays the same. [recordVideo] is not
+  /// affected.
   ///
   /// Pass `null` to go back to `image_picker`. Register it once, from a service
   /// provider's `boot()`.
@@ -119,7 +173,10 @@ class Pick {
   /// });
   /// ```
   static void useCamera(PickCameraCapture? capture) {
-    _cameraCapture = capture;
+    _photoCapture = capture == null
+        ? null
+        : (PickCameraRequest request) async =>
+              (await capture(request))?.toMagicFile();
   }
 
   // ---------------------------------------------------------------------------
@@ -218,26 +275,17 @@ class Pick {
     void Function(Object error)? onError,
   }) async {
     try {
-      final PickCameraCapture? capture = _cameraCapture;
-      final xFile = capture != null
-          ? await capture(
-              PickCameraRequest(
-                preferredCamera: preferredCamera,
-                maxWidth: maxWidth,
-                maxHeight: maxHeight,
-                imageQuality: imageQuality,
-              ),
-            )
-          : await _imagePicker.pickImage(
-              source: ImageSource.camera,
-              preferredCameraDevice: preferredCamera,
-              maxWidth: maxWidth,
-              maxHeight: maxHeight,
-              imageQuality: imageQuality,
-            );
+      final MagicFile? photo = await (_photoCapture ?? _systemPhoto)(
+        PickCameraRequest(
+          preferredCamera: preferredCamera,
+          maxWidth: maxWidth,
+          maxHeight: maxHeight,
+          imageQuality: imageQuality,
+        ),
+      );
 
       // User cancelled camera - check if we should fallback
-      if (xFile == null && fallbackToGallery) {
+      if (photo == null && fallbackToGallery) {
         // Awaited, not just returned: an un-awaited future escapes this try
         // block, so a failure inside the gallery fallback would never reach the
         // `catch` below and `onError` would never fire.
@@ -248,7 +296,7 @@ class Pick {
         );
       }
 
-      return xFile != null ? await xFile.toMagicFile() : null;
+      return photo;
     } catch (e) {
       // Call error callback if provided
       onError?.call(e);
@@ -269,6 +317,18 @@ class Pick {
 
       return null;
     }
+  }
+
+  static Future<MagicFile?> _systemPhoto(PickCameraRequest request) async {
+    final XFile? xFile = await _imagePicker.pickImage(
+      source: ImageSource.camera,
+      preferredCameraDevice: request.preferredCamera,
+      maxWidth: request.maxWidth,
+      maxHeight: request.maxHeight,
+      imageQuality: request.imageQuality,
+    );
+
+    return xFile?.toMagicFile();
   }
 
   /// Pick a single image or video from the gallery.
@@ -341,19 +401,20 @@ class Pick {
     void Function(Object error)? onError,
   }) async {
     try {
-      final xFile = await _imagePicker.pickVideo(
-        source: ImageSource.camera,
-        preferredCameraDevice: preferredCamera,
-        maxDuration: maxDuration,
+      final MagicFile? clip = await (_videoCapture ?? _systemVideo)(
+        PickVideoRequest(
+          preferredCamera: preferredCamera,
+          maxDuration: maxDuration,
+        ),
       );
 
       // User cancelled - check if we should fallback
-      if (xFile == null && fallbackToGallery) {
+      if (clip == null && fallbackToGallery) {
         // Awaited for the same reason as the image fallback above.
         return await video(maxDuration: maxDuration);
       }
 
-      return xFile != null ? await xFile.toMagicFile() : null;
+      return clip;
     } catch (e) {
       onError?.call(e);
 
@@ -367,6 +428,16 @@ class Pick {
 
       return null;
     }
+  }
+
+  static Future<MagicFile?> _systemVideo(PickVideoRequest request) async {
+    final XFile? xFile = await _imagePicker.pickVideo(
+      source: ImageSource.camera,
+      preferredCameraDevice: request.preferredCamera,
+      maxDuration: request.maxDuration,
+    );
+
+    return xFile?.toMagicFile();
   }
 
   // ---------------------------------------------------------------------------
@@ -385,7 +456,8 @@ class Pick {
   /// before it opens a picker.
   ///
   /// Only picks made through `image_picker` are kept: not [file], [files] or
-  /// the photo of a [useCamera] capture built on another package.
+  /// the photo or video of a [useCapture] or [useCamera] capture built on
+  /// another package.
   ///
   /// **Returns:** The recovered files, empty when nothing was lost. On iOS, the
   /// web and desktop it is always empty and the plugin is not called.
